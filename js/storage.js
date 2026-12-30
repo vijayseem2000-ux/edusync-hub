@@ -7,11 +7,12 @@ window.EduSync = window.EduSync || {};
 
 EduSync.DB = (function () {
   const CFG = EduSync.CONFIG;
-  const STORES = ['questions', 'schools', 'teachers', 'records', 'meta', 'syncQueue'];
+  const STORES = ['questions', 'schools', 'teachers', 'students', 'records', 'meta', 'syncQueue'];
   const KEY_PATHS = {
     questions: 'id',
     schools: 'schoolCode',
     teachers: 'id',
+    students: 'stId',
     records: 'id',
     meta: 'key',
     syncQueue: 'id'
@@ -72,6 +73,16 @@ EduSync.DB = (function () {
         }
         if (!qStore.indexNames.contains('by_class_subject')) {
           qStore.createIndex('by_class_subject', ['class', 'subject'], { unique: false });
+        }
+        // Scalable indexes on `students` store for multi-school roster & Class_ID status views
+        if (db.objectStoreNames.contains('students')) {
+          const stStore = tx.objectStore('students');
+          if (!stStore.indexNames.contains('by_school')) {
+            stStore.createIndex('by_school', 'schoolCode', { unique: false });
+          }
+          if (!stStore.indexNames.contains('by_class_id')) {
+            stStore.createIndex('by_class_id', 'classId', { unique: false });
+          }
         }
       };
       req.onsuccess = (ev) => resolve(ev.target.result);
@@ -180,15 +191,21 @@ EduSync.DB = (function () {
       await clearStore('questions');
       await clearStore('schools');
       await clearStore('teachers');
+      await clearStore('students');
       await clearStore('records');
       await clearStore('syncQueue');
     }
 
     await putMany('schools', EduSync.SEED_SCHOOLS || []);
     await putMany('teachers', EduSync.SEED_TEACHERS || []);
+    await putMany('students', EduSync.SEED_STUDENTS || []);
     await putMany('questions', (EduSync.SEED_QUESTIONS || []).map(sanitizeQuestion));
     await putMany('records', EduSync.SEED_RECORDS || []);
     await putOne('meta', { key: 'seeded_v3', value: true, at: new Date().toISOString() });
+    const qbVer = await getOne('meta', 'question_bank_version');
+    if (!qbVer || force) {
+      await putOne('meta', { key: 'question_bank_version', value: CFG.DEFAULT_QB_VERSION || 1.0 });
+    }
 
     // Preserve admin password if not forced
     const existingAdmin = await getOne('meta', 'admin_creds');
@@ -235,6 +252,15 @@ EduSync.DB = (function () {
       engine = 'localStorage';
     }
     await seedDefaults(false);
+    // Guarantee demo students & qb version exist for pre-existing IndexedDB/localStorage users
+    const existingStudents = await getAll('students');
+    if (!existingStudents.length && Array.isArray(EduSync.SEED_STUDENTS) && EduSync.SEED_STUDENTS.length) {
+      await putMany('students', EduSync.SEED_STUDENTS);
+    }
+    const existingQbVer = await getOne('meta', 'question_bank_version');
+    if (!existingQbVer) {
+      await putOne('meta', { key: 'question_bank_version', value: CFG.DEFAULT_QB_VERSION || 1.0 });
+    }
     // Guarantee all 175 bundled CSV questions exist even for pre-existing IndexedDB/localStorage users
     await mergeBundledCsvQuestions();
     return engine;
@@ -325,10 +351,63 @@ EduSync.DB = (function () {
     saveSchool: (s) => putOne('schools', s),
     deleteSchool: (code) => removeOne('schools', code),
 
-    // Teachers
+    // Teachers / School Admins
     getTeachers: () => getAll('teachers'),
     saveTeacher: (t) => putOne('teachers', t),
     deleteTeacher: (id) => removeOne('teachers', id),
+
+    // Students (with unique ST_ID & Class_ID; PINs stored hashed with salt)
+    getStudents: () => getAll('students'),
+    getStudentById: (stId) => getOne('students', stId),
+    async getStudentsBySchool(schoolCode) {
+      const all = await getAll('students');
+      return all.filter((s) => s.schoolCode === schoolCode);
+    },
+    saveStudent: (s) => putOne('students', s),
+    saveStudentsBulk: (list) => putMany('students', list || []),
+    deleteStudent: (stId) => removeOne('students', stId),
+
+    // Local-only Admin PIN Slip Map (never pushed to cloud server)
+    async getLocalStudentPins() {
+      const entry = await getOne('meta', 'student_pins_local');
+      return (entry && entry.value && typeof entry.value === 'object') ? entry.value : {};
+    },
+    async setLocalStudentPin(stId, pin) {
+      if (!stId) return;
+      const map = await this.getLocalStudentPins();
+      if (pin) map[stId] = String(pin);
+      else delete map[stId];
+      await putOne('meta', { key: 'student_pins_local', value: map });
+    },
+    async setLocalStudentPinsBulk(pairs) {
+      const map = await this.getLocalStudentPins();
+      Object.keys(pairs || {}).forEach((k) => { map[k] = String(pairs[k]); });
+      await putOne('meta', { key: 'student_pins_local', value: map });
+    },
+
+    // Replace full Question Bank on central version sync
+    async replaceQuestionsBank(list) {
+      await clearStore('questions');
+      await putMany('questions', (list || []).map(sanitizeQuestion));
+      return (list || []).length;
+    },
+
+    // Question Bank Version helpers
+    async getQbVersion() {
+      const v = await getOne('meta', 'question_bank_version');
+      return v ? Number(v.value) : (CFG.DEFAULT_QB_VERSION || 1.0);
+    },
+    async setQbVersion(num) {
+      const val = Number(Number(num).toFixed(1));
+      await putOne('meta', { key: 'question_bank_version', value: val, updatedAt: new Date().toISOString() });
+      return val;
+    },
+    async bumpQbVersion() {
+      const cur = await getOne('meta', 'question_bank_version');
+      const next = Number(((cur ? Number(cur.value) : 1.0) + 0.1).toFixed(1));
+      await putOne('meta', { key: 'question_bank_version', value: next, updatedAt: new Date().toISOString() });
+      return next;
+    },
 
     // Records (sorted newest first)
     async getRecords() {

@@ -12,6 +12,8 @@
   <!-- 100% Self-Contained Offline-First Stylesheets (No CDN Required) -->
   <link rel="stylesheet" href="./css/styles.css">
   <link rel="stylesheet" href="./css/print.css">
+  <!-- Supabase JS v2 Client (Online Cloud Backend — gracefully ignored offline via IndexedDB fallback) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- Optional Online Indic Parler-TTS Helper (Gradio Client — gracefully ignored offline) -->
   <script type="module">
     const descriptions = {
@@ -151,9 +153,9 @@
 
             <div class="grid-2">
               <div class="field">
-                <label for="suSchoolCode">School Code / UDISE Code *</label>
-                <input type="text" id="suSchoolCode" placeholder="e.g., 03050101234 or GHS-01" required style="text-transform:uppercase;">
-                <span class="field-hint">Unique ID used to isolate your school's student records.</span>
+                <label for="suSchoolCode">School Code / UDISE Code</label>
+                <input type="text" id="suSchoolCode" placeholder="UDISE or leave blank to auto-generate" style="text-transform:uppercase;">
+                <span class="field-hint">Unique ID for isolating records (auto-generated if blank).</span>
               </div>
               <div class="field">
                 <label for="suHeadName">School Quiz Admin Name *</label>
@@ -172,26 +174,33 @@
               </div>
             </div>
 
+            <div class="flex justify-between items-center flex-wrap gap-2">
+              <span class="text-xs text-muted">Need a quick ID &amp; secure password?</span>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="EduSync.AUTH.generateSetupCredentials()">
+                ⚡ Auto-Generate School Code &amp; Password
+              </button>
+            </div>
+
             <hr class="divider" style="margin:6px 0;">
 
             <div class="field">
-              <label for="suUsername">Create Username *</label>
-              <input type="text" id="suUsername" placeholder="e.g., ghs.sahri (min 4 chars, no spaces)" minlength="4" required autocomplete="username">
-              <span class="field-hint">No spaces allowed. Must be unique across schools.</span>
+              <label for="suUsername">Create Username (Optional — defaults to School Code)</label>
+              <input type="text" id="suUsername" placeholder="e.g., ghs.sahri (min 4 chars, no spaces)" minlength="4" autocomplete="username">
+              <span class="field-hint">No spaces allowed. You can sign in using either School Code or Username.</span>
             </div>
 
             <div class="grid-2">
               <div class="field">
-                <label for="suPassword">Create Password *</label>
+                <label for="suPassword">Create Password (Optional — auto-gen if blank)</label>
                 <div class="pwd-wrap">
-                  <input type="password" id="suPassword" placeholder="Minimum 6 characters" minlength="6" required autocomplete="new-password">
+                  <input type="password" id="suPassword" placeholder="Min 6 chars or leave blank" minlength="6" autocomplete="new-password">
                   <button type="button" class="pwd-toggle" onclick="EduSync.AUTH.togglePwdVisibility('suPassword', this)" aria-label="Show password">👁 Show</button>
                 </div>
               </div>
               <div class="field">
-                <label for="suConfirmPassword">Confirm Password *</label>
+                <label for="suConfirmPassword">Confirm Password</label>
                 <div class="pwd-wrap">
-                  <input type="password" id="suConfirmPassword" placeholder="Re-enter password" minlength="6" required autocomplete="new-password">
+                  <input type="password" id="suConfirmPassword" placeholder="Re-enter password" minlength="6" autocomplete="new-password">
                   <button type="button" class="pwd-toggle" onclick="EduSync.AUTH.togglePwdVisibility('suConfirmPassword', this)" aria-label="Show password">👁 Show</button>
                 </div>
               </div>
@@ -229,8 +238,18 @@
           </div>
 
           <div class="alert-box info">
-            <strong>🔐 Username:</strong> <span id="scUsername" class="mono" style="font-size:1rem;">—</span><br>
-            <span class="text-xs">Please note down your password — it is saved securely as a salted SHA-256 hash.</span>
+            <strong>🔐 School Code (Login ID):</strong> <span id="scUsername" class="mono" style="font-size:0.95rem;">—</span><br>
+            <strong>🔑 Password:</strong> <span id="scPassword" class="mono" style="font-size:1rem;">—</span><br>
+            <span class="text-xs">Save or print this slip now! Stored securely as a salted SHA-256 hash.</span>
+          </div>
+
+          <div class="grid-2 mb-3" style="gap:8px;">
+            <button type="button" class="btn btn-secondary" onclick="EduSync.AUTH.copySchoolSlip()">
+              📋 Copy Login Slip
+            </button>
+            <button type="button" class="btn btn-emerald" onclick="EduSync.AUTH.printSchoolSlip()">
+              🖨️ Print Login Slip
+            </button>
           </div>
 
           <button type="button" class="btn btn-primary btn-lg btn-block" onclick="EduSync.AUTH.goToStep2SignIn(true)">
@@ -242,18 +261,22 @@
     </section>
 
     <!-- ======================================================================
-         STEP 2: SCHOOL QUIZ ADMIN — SIGN IN (ONLY VISIBLE BEFORE LOGIN)
+         SIGN IN — CLEAN 2-TAB ENTRY (STUDENT DEFAULT | STAFF / ADMIN)
          ====================================================================== -->
     <section id="signin-view" class="view-section hidden no-print">
       <div class="split-stage">
-        <div data-edu-hero="Sign in as School Quiz Admin to launch quizzes, monitor progress, and print official report cards."></div>
+        <div data-edu-hero="Ready for your quiz? Enter your ST_ID and 4-digit PIN to begin — or switch to Staff / Admin for school management."></div>
         <div>
           <!-- Sign In Card -->
           <div id="signinFormCard" class="card clean-card">
-          <div class="text-center" style="margin-bottom:20px;">
-            <span class="step-pill">Step 2 of 3 · Sign In</span>
-            <h2 style="margin:0 0 6px;font-size:1.45rem;">🏫 School Quiz Admin</h2>
-            <p class="text-sm text-muted" style="margin:0;">Sign in to unlock Student Quiz &amp; your school dashboard</p>
+          <div class="text-center" style="margin-bottom:16px;">
+            <h2 style="margin:0 0 4px;font-size:1.5rem;">Welcome to EduSync Hub</h2>
+            <p id="signinRoleSub" class="text-sm text-muted" style="margin:0;">Enter your ST_ID and 4-digit PIN to start your quiz</p>
+          </div>
+
+          <div class="role-pill-row" role="tablist" aria-label="Select sign in type">
+            <button type="button" role="tab" aria-selected="true" class="signin-role-pill active" data-role="student" onclick="EduSync.AUTH.setSigninRoleHint('student')">🎓 Student</button>
+            <button type="button" role="tab" aria-selected="false" class="signin-role-pill" data-role="staff" onclick="EduSync.AUTH.setSigninRoleHint('staff')">🏫 Staff / Admin</button>
           </div>
 
           <div id="frontLoginSuccess" class="alert-box success hidden" style="padding:9px 12px;margin-bottom:12px;font-size:0.82rem;"></div>
@@ -261,33 +284,35 @@
 
           <form onsubmit="EduSync.AUTH.handleFrontLoginSubmit(event)" class="form-grid" style="gap:14px;">
             <div class="field">
-              <label for="fLoginUserId">Username</label>
-              <input type="text" id="fLoginUserId" placeholder="Enter your username or ID" required autocomplete="username">
+              <label id="fLoginUserLabel" for="fLoginUserId">Student ID (ST_ID)</label>
+              <input type="text" id="fLoginUserId" placeholder="e.g., GHS-SAHRI-10A-001" required autocomplete="username">
             </div>
             <div class="field">
-              <label for="fLoginPassword">Password</label>
+              <label id="fLoginPwdLabel" for="fLoginPassword">4-Digit PIN</label>
               <div class="pwd-wrap">
-                <input type="password" id="fLoginPassword" placeholder="Enter your password" required autocomplete="current-password">
+                <input type="password" id="fLoginPassword" placeholder="•••• (4 digits)" required autocomplete="current-password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" oninput="EduSync.AUTH.sanitizeLoginPwdInput(this)">
                 <button type="button" class="pwd-toggle" onclick="EduSync.AUTH.togglePwdVisibility('fLoginPassword', this)">Show</button>
               </div>
-              <div style="text-align:right;margin-top:6px;">
+              <div id="fLoginForgotWrap" class="hidden" style="text-align:right;margin-top:6px;">
                 <button type="button" class="link-btn text-xs" onclick="EduSync.AUTH.openForgotPassword()">Forgot password?</button>
               </div>
             </div>
-            <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top:2px;">
-              Sign In →
+            <button type="submit" id="fLoginSubmitBtn" class="btn btn-primary btn-lg btn-block" style="margin-top:2px;">
+              Start Quiz Login →
             </button>
           </form>
 
-          <div class="clean-divider-links">
+          <div id="fLoginStudentNote" class="clean-divider-links">
+            <span class="text-xs text-muted">Forgot your PIN? Ask your teacher.</span>
+          </div>
+          <div id="fLoginRegisterWrap" class="clean-divider-links hidden">
             <span>New school? <button type="button" class="link-btn" onclick="EduSync.AUTH.openSetupWizard(true)">Register school</button></span>
           </div>
         </div>
 
-        <!-- Compact Offline Reset Password Card (Stays Inside Step 2) -->
+        <!-- Compact Offline Reset Password Card (Staff / Admin Only) -->
         <div id="signinResetCard" class="card clean-card hidden">
           <div class="text-center" style="margin-bottom:18px;">
-            <span class="step-pill">Step 2 of 3 · Reset Password</span>
             <h2 style="margin:0 0 6px;font-size:1.35rem;">🔐 Reset Password</h2>
             <p class="text-xs text-muted" style="margin:0;">Verify your identity offline using your Username &amp; School / UDISE Code</p>
           </div>
@@ -342,6 +367,8 @@
             <h2 style="margin:0 0 4px;font-size:1.45rem;">🎓 Start Student Assessment</h2>
             <p class="text-sm text-muted" style="margin:0;">35 Marks · 7 Subjects · Randomized Paper &amp; Options</p>
           </div>
+
+          <div id="regStudentBanner" class="alert-box info hidden" style="padding:9px 12px;margin-bottom:12px;font-size:0.82rem;"></div>
 
           <div class="form-grid" style="gap:14px;">
             <div class="field">
@@ -533,7 +560,7 @@
             <div class="info-cell"><span>Submitted At</span><strong id="subDateTime" style="font-size:0.82rem;">—</strong></div>
           </div>
 
-          <button type="button" class="btn btn-primary btn-lg btn-block" onclick="EduSync.QUIZ.startNextStudent()">
+          <button type="button" id="subNextBtn" class="btn btn-primary btn-lg btn-block" onclick="EduSync.QUIZ.startNextStudent()">
             Start Next Student Quiz →
           </button>
         </div>
@@ -729,24 +756,161 @@
           <div id="tSubjectChart" class="chart-bars"></div>
         </div>
 
-        <!-- Question Bank Manager Summary (Classes 6–10 Bundled CSV + Custom Uploads) -->
+        <!-- Read-Only Question Bank Version Status (Editing Strictly Locked to Super Admin) -->
         <div class="sub-card mb-4" id="tQuestionBankPanel">
           <div class="flex justify-between items-center flex-wrap gap-2 mb-2">
             <div>
-              <h3 style="margin:0;font-size:0.95rem;">📚 Question Bank Manager</h3>
+              <h3 style="margin:0;font-size:0.95rem;">📚 Question Bank Status (Read-Only)</h3>
               <p id="tQbSummaryLine" class="text-xs text-muted" style="margin:2px 0 0;">Loading question bank statistics…</p>
             </div>
-            <div class="flex gap-2 flex-wrap">
-              <button type="button" class="btn btn-sm btn-secondary" onclick="EduSync.IO.downloadTemplateCSV()">⬇ CSV Template</button>
-              <label class="btn btn-sm btn-primary" style="cursor:pointer;margin:0;">
-                📤 Upload UTF-8 CSV
-                <input type="file" id="tQbFileInput" accept=".csv,.xlsx,.json" class="hidden" onchange="EduSync.TEACHER.handleQuestionUpload(this)">
-              </label>
-            </div>
+            <span id="tQbVersionBadge" class="badge badge-emerald" style="font-size:0.78rem;padding:5px 10px;">v1.0 · Auto-Synced</span>
           </div>
           <div id="tQbClassBadges" class="flex flex-wrap gap-2 mt-2"></div>
           <div id="tQbSubjectBadges" class="flex flex-wrap gap-2 mt-2"></div>
-          <div id="tQbUploadStatus" class="mt-2"></div>
+          <p class="text-xs text-muted" style="margin:8px 0 0;">🔒 Add / Edit / Delete / Bulk Upload controls are restricted exclusively to the <strong>Super Admin</strong>. Devices automatically update in the background when online.</p>
+        </div>
+
+        <!-- Central Student Roster, Unique Credentials & Live Status & Reports Panel -->
+        <div class="sub-card mb-4" id="tStudentStatusPanel">
+          <div class="flex justify-between items-center flex-wrap gap-2 mb-3">
+            <div>
+              <h3 style="margin:0;font-size:1rem;">🎓 Student Status &amp; Reports (Central Roster)</h3>
+              <p class="text-xs text-muted" style="margin:2px 0 0;">Register students individually or via CSV to auto-generate <code>Class_ID</code>, unique <code>ST_ID</code>, and a <strong>4-digit numeric <code>PIN</code></strong> (stored securely hashed).</p>
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" onclick="EduSync.TEACHER.refreshFromServer()">🔄 Refresh Status from Server</button>
+          </div>
+
+          <form id="stRegisterForm" onsubmit="EduSync.TEACHER.registerStudentForm(event)" class="filter-bar" style="margin-bottom:10px;background:var(--bg-surface);">
+            <div class="field">
+              <label for="stRegName">Student Full Name *</label>
+              <input type="text" id="stRegName" placeholder="e.g., Gurpreet Kaur" required>
+            </div>
+            <div class="field">
+              <label for="stRegClass">Class</label>
+              <select id="stRegClass">
+                <option value="6th">6th</option><option value="7th">7th</option><option value="8th">8th</option>
+                <option value="9th">9th</option><option value="10th" selected>10th</option><option value="11th">11th</option><option value="12th">12th</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="stRegSection">Section</label>
+              <select id="stRegSection">
+                <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="stRegRoll">Roll No.</label>
+              <input type="text" id="stRegRoll" placeholder="e.g., 15">
+            </div>
+            <div class="field" style="display:flex;flex-direction:column;justify-content:flex-end;gap:6px;">
+              <label class="flex items-center gap-2 text-xs" style="cursor:pointer;margin:0;">
+                <input type="checkbox" id="stRegCwsn">
+                <span>CWSN (+15m)</span>
+              </label>
+              <button type="submit" class="btn btn-sm btn-emerald">➕ Register Student</button>
+            </div>
+          </form>
+
+          <!-- Drag-and-Drop Bulk Student CSV Upload & Auto-ID Generator -->
+          <div id="stBulkDropzone" class="dropzone mb-3" style="padding:14px 16px;">
+            <strong>📤 Bulk Student CSV Upload (Drag &amp; Drop or Click)</strong>
+            <p class="text-xs text-muted" style="margin:4px 0 8px;">UTF-8 CSV supporting English, ਪੰਜਾਬੀ (Gurmukhi) &amp; हिन्दी (Devanagari) names. Headers: <code>Student_Name,Class,Section,Roll_No,CWSN_Flag,Medium</code></p>
+            <div class="flex gap-2 flex-wrap" style="justify-content:center;">
+              <button type="button" class="btn btn-sm btn-secondary" onclick="EduSync.TEACHER.downloadStudentCsvTemplate()">⬇ Download Student CSV Template</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('stCsvFileInput').click()">📂 Choose .csv File</button>
+            </div>
+            <input type="file" id="stCsvFileInput" accept=".csv" class="hidden" onchange="EduSync.TEACHER.handleStudentsCsvUpload(this)">
+          </div>
+
+          <!-- Validation Preview Table Before Saving -->
+          <div id="stBulkPreviewCard" class="bulk-preview-card hidden mb-3">
+            <div class="flex justify-between items-center flex-wrap gap-2 mb-2">
+              <div>
+                <strong id="stBulkPreviewFile" style="font-size:0.9rem;">Preview</strong>
+                <div id="stBulkPreviewSummary" class="flex gap-2 flex-wrap mt-1"></div>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-sm btn-secondary" onclick="EduSync.TEACHER.cancelBulkPreview()">Cancel</button>
+                <button type="button" id="stBulkSaveBtn" class="btn btn-sm btn-emerald" onclick="EduSync.TEACHER.commitBulkStudents()">⚡ Generate IDs &amp; Save</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" style="font-size:0.78rem;">
+                <thead>
+                  <tr>
+                    <th>#</th><th>Student Name</th><th>Class</th><th>Sec</th><th>Roll</th>
+                    <th>CWSN</th><th>Medium</th><th>Class_ID</th><th>Preview ST_ID</th><th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="stBulkPreviewTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Immediate Export / Printable Login Slips Banner After Bulk Save -->
+          <div id="stBulkDoneCard" class="alert-box success hidden mb-3">
+            <div class="flex justify-between items-start gap-2 flex-wrap">
+              <div>
+                <strong>🎉 Student IDs &amp; 4-Digit PINs Generated!</strong>
+                <p id="stBulkDoneMsg" class="text-xs" style="margin:4px 0 8px;"></p>
+                <div class="flex gap-2 flex-wrap">
+                  <button type="button" class="btn btn-sm btn-emerald" onclick="EduSync.TEACHER.exportLastBatchCSV()">📥 Export Student IDs (CSV)</button>
+                  <button type="button" class="btn btn-sm btn-outline" onclick="EduSync.TEACHER.exportLastBatchXLSX()">📊 Export Student IDs (Excel)</button>
+                  <button type="button" class="btn btn-sm btn-primary" onclick="EduSync.TEACHER.printLastBatchSlipsPDF()">🖨️ Print Student Login Slips (PDF)</button>
+                </div>
+              </div>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="EduSync.TEACHER.dismissBulkDoneCard()" title="Dismiss">✕</button>
+            </div>
+          </div>
+
+          <div class="flex justify-between items-center flex-wrap gap-2 mb-3">
+            <span class="text-xs text-muted">Registered Students Overview</span>
+            <div id="tStatusSummaryCounts" class="flex gap-2 flex-wrap"></div>
+          </div>
+          <div id="stRegResultBox" class="hidden mb-3"></div>
+
+          <div class="filter-bar cols-3" style="margin-bottom:10px;">
+            <div class="field">
+              <label for="stFilterClassId">Filter by Class_ID</label>
+              <select id="stFilterClassId" onchange="EduSync.TEACHER.applyStatusFilters()">
+                <option value="ALL">All Class IDs</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="stFilterStatus">Quiz Status</label>
+              <select id="stFilterStatus" onchange="EduSync.TEACHER.applyStatusFilters()">
+                <option value="ALL">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+                <option value="Re-attempt Open">Re-attempt Open</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="stFilterSearch">Search Student / ST_ID</label>
+              <input type="search" id="stFilterSearch" placeholder="Name, ST_ID, Roll…" oninput="EduSync.TEACHER.applyStatusFilters()">
+            </div>
+          </div>
+
+          <div class="flex gap-2 flex-wrap mb-3">
+            <button type="button" class="btn btn-sm btn-emerald" onclick="EduSync.TEACHER.exportStatusXLSX()">📥 Export Status (.xlsx)</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="EduSync.TEACHER.exportStatusCSV()">📄 Status CSV</button>
+            <button type="button" class="btn btn-sm btn-dark" onclick="EduSync.TEACHER.printStatusPDF()">🖨️ Print Status PDF</button>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="EduSync.TEACHER.exportStudentSlipsCSV()">🎫 Login Slips CSV</button>
+            <button type="button" class="btn btn-sm btn-primary" onclick="EduSync.TEACHER.printStudentSlipsPDF()">🖨️ Print Login Slips (PDF)</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ST_ID</th><th>Student Name</th><th>Class_ID / Roll</th><th>PIN (View/Reset)</th>
+                  <th>Status</th><th>Score</th><th>Date / Time</th><th>CWSN</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="tStudentStatusTbody"></tbody>
+            </table>
+          </div>
         </div>
 
         <!-- Records Table -->
@@ -793,7 +957,7 @@
           <div class="grid-4 mb-4">
             <div class="stat-card"><span class="stat-label">Registered Schools</span><span id="aStatSchools" class="stat-value">0</span></div>
             <div class="stat-card"><span class="stat-label">Teacher Accounts</span><span id="aStatTeachers" class="stat-value" style="color:var(--purple);">0</span></div>
-            <div class="stat-card"><span class="stat-label">Questions in Bank</span><span id="aStatQuestions" class="stat-value" style="color:var(--emerald);">0</span></div>
+            <div class="stat-card"><span class="stat-label">Questions in Bank</span><span id="aStatQuestions" class="stat-value" style="color:var(--emerald);">0</span><span id="aStatQbVersion" class="stat-sub">Question Bank v1.0</span></div>
             <div class="stat-card"><span class="stat-label">Total Quiz Attempts</span><span id="aStatRecords" class="stat-value" style="color:var(--amber);">0</span><span id="aStatSyncNote" class="stat-sub"></span></div>
           </div>
           <h3 style="margin:0 0 8px;font-size:0.95rem;">📋 Question Bank Coverage Matrix (Class × Subject — Green = 5+ Ready)</h3>
@@ -803,7 +967,9 @@
         <!-- ADMIN PANE: QUESTION BANK -->
         <div id="admin-pane-questions" class="admin-tab-pane hidden">
           <div class="flex justify-between items-center flex-wrap gap-2 mb-3">
-            <div class="flex gap-2 flex-wrap">
+            <div class="flex gap-2 flex-wrap items-center">
+              <span id="adminQbVersionBadge" class="badge badge-emerald" style="font-size:0.78rem;padding:5px 10px;">v1.0</span>
+              <button type="button" id="adminPublishQbBtn" class="btn btn-emerald btn-sm" onclick="EduSync.ADMIN.publishQuestionBankNow()">🚀 Publish v1.0 to All Devices</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="EduSync.ADMIN.openQuestionModal(null)">➕ Add Question</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="EduSync.IO.downloadTemplateCSV()">⬇ CSV Template</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="EduSync.IO.downloadTemplateJSON()">⬇ JSON Template</button>
@@ -937,15 +1103,20 @@
               <form onsubmit="EduSync.ADMIN.saveSyncSettings(event)" class="form-grid">
                 <div class="field">
                   <label for="syncProvider">Sync Provider</label>
-                  <select id="syncProvider">
+                  <select id="syncProvider" onchange="EduSync.ADMIN.toggleSyncKeyVisibility()">
                     <option value="none">Offline Only (Local Storage / IndexedDB)</option>
+                    <option value="supabase">Supabase REST API (Central Server)</option>
                     <option value="gsheets">Google Sheets (Apps Script Web App)</option>
                     <option value="firebase">Firebase Realtime Database (REST URL)</option>
                   </select>
                 </div>
                 <div class="field">
                   <label for="syncEndpointUrl">Endpoint URL</label>
-                  <input type="url" id="syncEndpointUrl" placeholder="https://script.google.com/macros/s/.../exec">
+                  <input type="url" id="syncEndpointUrl" placeholder="https://your-project.supabase.co OR Apps Script /exec URL">
+                </div>
+                <div class="field hidden" id="syncApiKeyWrap">
+                  <label for="syncApiKey">Supabase Anon Public Key</label>
+                  <input type="password" id="syncApiKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
                 </div>
                 <label class="flex items-center gap-2 text-sm">
                   <input type="checkbox" id="syncAuto">
@@ -976,8 +1147,10 @@
       </div>
     </section>
 
-    <!-- Hidden container populated dynamically when printing Class Summary PDF -->
+    <!-- Hidden containers populated dynamically when printing Class Summary, Status Report & Login Slips -->
     <div id="print-class-area"></div>
+    <div id="print-status-area"></div>
+    <div id="print-slips-area"></div>
 
     <footer class="app-footer no-print">
       <strong>EduSync Hub v3.0</strong> · Flexible &amp; Inclusive Smart Education Ecosystem · Punjab Information &amp; Communication Technology Education Society (PICTES)<br>

@@ -33,12 +33,19 @@ EduSync.QUIZ = (function () {
     const selectEl = document.getElementById('regSchoolSelect');
     const lockNote = document.getElementById('regSchoolLockNote');
 
+    const nameEl = document.getElementById('regName');
+    const classEl = document.getElementById('regClass');
+    const secEl = document.getElementById('regSection');
+    const rollEl = document.getElementById('regRoll');
+    const cwsnEl = document.getElementById('regCwsn');
+    const stBanner = document.getElementById('regStudentBanner');
+
     if (selectEl) {
       selectEl.innerHTML = schools.map(
         (s) => `<option value="${CFG.esc(s.schoolCode)}">${CFG.esc(s.schoolName)} (${CFG.esc(s.schoolCode)})</option>`
       ).join('');
 
-      if (user && user.role === 'teacher' && user.schoolCode) {
+      if (user && (user.role === 'teacher' || user.role === 'student') && user.schoolCode) {
         if (schools.some((s) => s.schoolCode === user.schoolCode)) {
           selectEl.value = user.schoolCode;
         }
@@ -54,6 +61,31 @@ EduSync.QUIZ = (function () {
           selectEl.value = activeCode;
         }
       }
+    }
+
+    // Pre-fill & lock student identity fields when logged in with ST_ID
+    if (user && user.role === 'student') {
+      if (nameEl) { nameEl.value = user.name || ''; nameEl.readOnly = true; }
+      if (classEl) { classEl.value = user.class || '10th'; classEl.disabled = true; }
+      if (secEl) { secEl.value = user.section || 'A'; secEl.disabled = true; }
+      if (rollEl) { rollEl.value = user.roll || ''; rollEl.readOnly = true; }
+      if (cwsnEl) {
+        cwsnEl.checked = !!user.cwsn;
+        cwsnEl.disabled = !!user.cwsn; // Keep School Admin-flagged CWSN active
+      }
+      if (stBanner) {
+        const cwsnTag = user.cwsn ? ' · <span class="badge badge-purple">CWSN +15 min</span>' : '';
+        const reTag = user.reattemptAllowed ? ' · <span class="badge badge-amber">Re-attempt Unlocked</span>' : '';
+        stBanner.innerHTML = `🎓 Logged in as <strong>${CFG.esc(user.name)}</strong> · ST_ID: <span class="mono"><strong>${CFG.esc(user.stId)}</strong></span> · ${CFG.esc(user.classId || '')}${cwsnTag}${reTag}`;
+        stBanner.classList.remove('hidden');
+      }
+    } else {
+      if (nameEl) nameEl.readOnly = false;
+      if (classEl) classEl.disabled = false;
+      if (secEl) secEl.disabled = false;
+      if (rollEl) rollEl.readOnly = false;
+      if (cwsnEl) cwsnEl.disabled = false;
+      if (stBanner) stBanner.classList.add('hidden');
     }
   }
 
@@ -236,8 +268,12 @@ EduSync.QUIZ = (function () {
     const section = document.getElementById('regSection').value;
     const roll = document.getElementById('regRoll').value.trim() || 'N/A';
     const user = EduSync.AUTH.getUser();
-    // Enforce signed-in school's code for school-level users so records cannot be mistagged
-    const schoolCode = (user && user.role === 'teacher' && user.schoolCode)
+    // Enforce signed-in school's code & student identity for ST_ID / school users
+    const stId = (user && user.role === 'student') ? user.stId : null;
+    const classId = (user && user.role === 'student' && user.classId)
+      ? user.classId
+      : CFG.makeClassId(cls, section);
+    const schoolCode = (user && (user.role === 'teacher' || user.role === 'student') && user.schoolCode)
       ? user.schoolCode
       : document.getElementById('regSchoolSelect').value;
     const medium = getSelectedMedium();
@@ -250,6 +286,15 @@ EduSync.QUIZ = (function () {
       EduSync.APP.toast('Please enter the student full name to start.', 'warn');
       document.getElementById('regName').focus();
       return;
+    }
+
+    // Block duplicate quiz starts for same cycle unless School Admin unlocked a re-attempt
+    if (stId) {
+      const existingSt = await EduSync.DB.getStudentById(stId);
+      if (existingSt && existingSt.status === 'Completed' && !existingSt.reattemptAllowed) {
+        EduSync.APP.toast('Already completed! Ask your School Admin to unlock a re-attempt.', 'error');
+        return;
+      }
     }
 
     // Strict validation: student MUST intentionally choose a Medium of Instruction
@@ -282,10 +327,18 @@ EduSync.QUIZ = (function () {
 
     studentMeta = {
       name, class: cls, section, roll, schoolCode, schoolName, medium, cwsn,
+      stId, classId,
       attemptSeed,
       shuffleAcrossQuiz,
       selectedQuestionIds: quizBuilt.selectedQuestionIds
     };
+    if (stId) {
+      EduSync.SYNC?.pushStudentStatus?.(stId, 'In Progress', {
+        startedAt: new Date().toISOString(),
+        cwsn: !!cwsn,
+        medium
+      })?.catch?.(() => {});
+    }
     answers = {};
     activeFilter = 'ALL';
     currentQuestionIdx = 0;
@@ -724,6 +777,8 @@ EduSync.QUIZ = (function () {
     const now = new Date();
     const record = {
       id: CFG.uid('rec'),
+      stId: studentMeta.stId || null,
+      classId: studentMeta.classId || CFG.makeClassId(studentMeta.class, studentMeta.section),
       name: studentMeta.name,
       schoolCode: studentMeta.schoolCode,
       schoolName: studentMeta.schoolName,
@@ -756,6 +811,25 @@ EduSync.QUIZ = (function () {
     await EduSync.DB.saveRecord(record);
     // Queue for cloud sync (works offline & auto-flushes when online)
     await EduSync.SYNC.enqueueRecord(record);
+    // Update central student status to Completed & lock reattemptAllowed flag for this cycle
+    if (record.stId) {
+      const curSt = await EduSync.DB.getStudentById(record.stId);
+      if (curSt && curSt.status === 'Completed' && !curSt.reattemptAllowed) {
+        EduSync.APP.toast('Duplicate submission blocked — already submitted for this cycle.', 'warn');
+      } else {
+        await EduSync.SYNC.pushStudentStatus(record.stId, 'Completed', {
+          reattemptAllowed: false,
+          attemptCount: (Number(curSt?.attemptCount) || 0) + 1,
+          latestRecordId: record.id,
+          latestScore: total,
+          latestMaxMarks: maxMarks,
+          latestPercentage: pct,
+          latestCompletedAt: now.toISOString(),
+          cwsn: !!record.cwsn,
+          medium: record.medium
+        }).catch(() => {});
+      }
+    }
 
     // Ensure teacher access remains locked after submission & show score-free confirmation
     if (EduSync.AUTH && EduSync.AUTH.lockTeacherAccess) {
@@ -774,12 +848,31 @@ EduSync.QUIZ = (function () {
     document.getElementById('subRoll').textContent = record.roll;
     document.getElementById('subDateTime').textContent = record.timestamp || record.date || '';
 
+    const nextBtn = document.getElementById('subNextBtn');
+    if (nextBtn) {
+      const curUser = EduSync.AUTH?.getUser?.();
+      nextBtn.textContent = (curUser && curUser.role === 'student')
+        ? 'Done — Sign Out for Next Student →'
+        : 'Start Next Student Quiz →';
+    }
+
     EduSync.APP.showView('submitted-view');
     EduSync.APP.toast('Quiz submitted successfully!', 'success');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function startNextStudent() {
+    const curUser = EduSync.AUTH?.getUser?.();
+    if (curUser && curUser.role === 'student') {
+      EduSync.A11Y.stopSpeaking();
+      EduSync.AUTH.logout();
+      resetMediumSelection();
+      EduSync.AUTH.goToStep2SignIn(false);
+      EduSync.APP.updateHeaderAuthButton();
+      EduSync.APP.toast('Signed out. Next student can sign in with their ST_ID.', 'info');
+      return;
+    }
+
     // Reset student input fields for the next learner without logging out the school session
     const nameEl = document.getElementById('regName');
     const rollEl = document.getElementById('regRoll');

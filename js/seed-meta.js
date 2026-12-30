@@ -50,6 +50,81 @@ EduSync.SEED_TEACHERS = [
   };
   const d0 = d(0), d1 = d(1), d2 = d(2), d3 = d(3), d4 = d(4), d5 = d(5);
 
+  EduSync.SEED_STUDENTS = [
+    {
+      stId: 'GHS-SAHRI-10A-001',
+      schoolCode: 'GHS-SAHRI-01',
+      classId: 'CLS-10A',
+      class: '10th',
+      section: 'A',
+      roll: '07',
+      name: 'Amanpreet Singh',
+      cwsn: false,
+      accessPin: '4821',
+      status: 'Completed',
+      reattemptAllowed: false,
+      latestRecordId: 'rec_seed_01',
+      latestScore: 30,
+      latestMaxMarks: 35,
+      latestCompletedAt: d0.time,
+      updatedAt: new Date().toISOString()
+    },
+    {
+      stId: 'GHS-SAHRI-10A-002',
+      schoolCode: 'GHS-SAHRI-01',
+      classId: 'CLS-10A',
+      class: '10th',
+      section: 'A',
+      roll: '14',
+      name: 'Simranjeet Kaur',
+      cwsn: true,
+      accessPin: '5932',
+      status: 'Completed',
+      reattemptAllowed: false,
+      latestRecordId: 'rec_seed_02',
+      latestScore: 26,
+      latestMaxMarks: 35,
+      latestCompletedAt: d1.time,
+      updatedAt: new Date().toISOString()
+    },
+    {
+      stId: 'GHS-SAHRI-8B-003',
+      schoolCode: 'GHS-SAHRI-01',
+      classId: 'CLS-8B',
+      class: '8th',
+      section: 'B',
+      roll: '22',
+      name: 'Rohit Sharma',
+      cwsn: false,
+      accessPin: '6418',
+      status: 'Pending',
+      reattemptAllowed: false,
+      latestRecordId: null,
+      latestScore: null,
+      latestMaxMarks: 35,
+      latestCompletedAt: null,
+      updatedAt: new Date().toISOString()
+    },
+    {
+      stId: 'GSSS-MODEL-12A-001',
+      schoolCode: 'GSSS-MODEL-02',
+      classId: 'CLS-12A',
+      class: '12th',
+      section: 'A',
+      roll: '03',
+      name: 'Harleen Kaur',
+      cwsn: false,
+      accessPin: '7205',
+      status: 'Completed',
+      reattemptAllowed: false,
+      latestRecordId: 'rec_seed_04',
+      latestScore: 32,
+      latestMaxMarks: 35,
+      latestCompletedAt: d0.time,
+      updatedAt: new Date().toISOString()
+    }
+  ];
+
   EduSync.SEED_RECORDS = [
     {
       id: 'rec_seed_01',

@@ -3125,3 +3125,114 @@ body.high-contrast .seg-medium .medium-card.selected {
 body.high-contrast .seg-medium .medium-card.selected strong { color: #000000 !important; }
 body.high-contrast .link-btn { color: #00ffff !important; }
 body.high-contrast .hero-inline-pill strong { color: #ffffff !important; }
+
+/* ==========================================================================
+   3-TIER ROLE SELECTOR PILLS (STEP 2 SIGN IN) & STUDENT SLIPS STYLES
+   ========================================================================== */
+.role-pill-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  background: var(--bg-muted);
+  padding: 5px;
+  border-radius: var(--radius-md);
+  margin-bottom: 16px;
+}
+.signin-role-pill {
+  min-height: 40px;
+  padding: 7px 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.signin-role-pill:hover { color: var(--primary); }
+.signin-role-pill.active {
+  background: var(--bg-surface);
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+@media (max-width: 480px) {
+  .role-pill-row { grid-template-columns: repeat(2, 1fr); }
+}
+body.high-contrast .role-pill-row {
+  background: #000000 !important;
+  border: 2px solid #ffff00 !important;
+}
+body.high-contrast .signin-role-pill { color: #ffff00 !important; }
+body.high-contrast .signin-role-pill.active {
+  background: #ffff00 !important;
+  color: #000000 !important;
+}
+
+/* Student Login Slip Print Card Preview Classes (rendered inside #print-slips-area) */
+.slips-print-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.student-slip-card {
+  border: 1.5px dashed #1e293b;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 9.5pt;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.slip-head {
+  font-size: 8pt;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #1d4ed8;
+  border-bottom: 1px solid #cbd5e1;
+  padding-bottom: 3px;
+  margin-bottom: 4px;
+}
+.slip-school { font-weight: 800; font-size: 9pt; margin-bottom: 5px; }
+.slip-row { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
+.slip-cred {
+  margin-top: 6px;
+  padding: 6px 8px;
+  background: #f1f5f9;
+  border: 1px solid #94a3b8;
+  border-radius: 5px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 9.5pt;
+}
+.slip-print-single {
+  border: 2px solid #0f172a;
+  border-radius: 10px;
+  padding: 20px;
+  background: #ffffff;
+  color: #000000;
+}
+
+/* Bulk Student CSV Preview Card */
+.bulk-preview-card {
+  border: 1.5px solid #93c5fd;
+  background: #f8fafc;
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+.bulk-row-invalid {
+  background: #fef2f2 !important;
+  color: #991b1b !important;
+}
+body.high-contrast .bulk-preview-card {
+  background: #000000 !important;
+  border: 2px solid #ffff00 !important;
+}
+body.high-contrast .bulk-row-invalid {
+  background: #330000 !important;
+  color: #ffff00 !important;
+}

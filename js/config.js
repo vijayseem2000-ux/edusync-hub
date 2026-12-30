@@ -42,8 +42,68 @@ EduSync.CONFIG = {
 
   // Storage keys
   IDB_NAME: 'edusync_hub_db',
-  IDB_VERSION: 2,
+  IDB_VERSION: 3,
   LS_PREFIX: 'edusync_v3_',
+  DEFAULT_QB_VERSION: 1.0,
+
+  // Supabase Cloud Backend Credentials (IndexedDB remains offline-first fallback)
+  DEFAULT_SYNC_PROVIDER: 'supabase',
+  SUPABASE_URL: 'https://wsozmnesyopzasbwhagc.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_w0mNdvqVe-x1upumRiU1GA_vG3W-a3W',
+  SUPABASE_TABLES: {
+    schools: 'schools',
+    students: 'students',
+    quizAttempts: 'quiz_attempts',
+    questionBankMeta: 'question_bank_meta',
+    questions: 'questions',
+    teachers: 'teachers'
+  },
+
+  // Utility: Generate deterministic Class_ID (e.g., "10th", "A" -> "CLS-10A")
+  makeClassId(cls, section = 'A') {
+    const num = String(cls || '10th').replace(/[^0-9]/g, '') || '10';
+    const sec = String(section || 'A').replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'A';
+    return `CLS-${num}${sec}`;
+  },
+
+  // Utility: Generate clean readable School_Code from UDISE or School Name
+  generateSchoolCode(schoolName = '', udise = '') {
+    const cleanUdise = String(udise || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    if (cleanUdise.length >= 4) return cleanUdise.slice(0, 14);
+    const words = String(schoolName || 'SCH').trim().toUpperCase().replace(/[^A-Z0-9\s]/g, '').split(/\s+/).filter(Boolean);
+    const prefix = words.slice(0, 3).map((w) => w.slice(0, 3)).join('-') || 'SCH';
+    const suffix = String(Math.floor(100 + Math.random() * 900));
+    return `${prefix}-${suffix}`;
+  },
+
+  // Utility: Generate short, teacher-friendly strong password
+  generatePassword(length = 8) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    let out = '';
+    if (typeof window !== 'undefined' && window.crypto && window.crypto.getRandomValues) {
+      const buf = new Uint32Array(length);
+      window.crypto.getRandomValues(buf);
+      for (let i = 0; i < length; i++) out += chars[buf[i] % chars.length];
+    } else {
+      for (let i = 0; i < length; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return out;
+  },
+
+  // Utility: Generate cryptographically random 4-digit numeric Student PIN (1000..9999)
+  generatePin(length = 4) {
+    if (length === 4) {
+      if (typeof window !== 'undefined' && window.crypto && window.crypto.getRandomValues) {
+        const buf = new Uint32Array(1);
+        window.crypto.getRandomValues(buf);
+        return String(1000 + (buf[0] % 9000));
+      }
+      return String(1000 + Math.floor(Math.random() * 9000));
+    }
+    let out = '';
+    for (let i = 0; i < length; i++) out += String(Math.floor(Math.random() * 10));
+    return out;
+  },
 
   // Default Admin credential (demo evaluation)
   DEFAULT_ADMIN: {

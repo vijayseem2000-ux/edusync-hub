@@ -1,5 +1,5 @@
 /* EduSync Hub Service Worker — Offline-First App Shell Cache */
-const CACHE_NAME = 'edusync-hub-v4.9.1';
+const CACHE_NAME = 'edusync-hub-v5.4.0';
 const APP_SHELL = [
   './',
   './index.html',

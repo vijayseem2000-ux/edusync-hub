@@ -46,18 +46,21 @@ EduSync.ADMIN = (function () {
 
   // ---------- TAB 1: OVERVIEW ----------
   async function renderOverview() {
-    const [schools, teachers, questions, records, queue] = await Promise.all([
+    const [schools, teachers, questions, records, queue, qbVer] = await Promise.all([
       EduSync.DB.getSchools(),
       EduSync.DB.getTeachers(),
       EduSync.DB.getQuestions(),
       EduSync.DB.getRecords(),
-      EduSync.DB.getSyncQueue()
+      EduSync.DB.getSyncQueue(),
+      EduSync.DB.getQbVersion()
     ]);
 
     document.getElementById('aStatSchools').textContent = schools.length;
     document.getElementById('aStatTeachers').textContent = teachers.length;
     document.getElementById('aStatQuestions').textContent = questions.length;
     document.getElementById('aStatRecords').textContent = records.length;
+    const verEl = document.getElementById('aStatQbVersion');
+    if (verEl) verEl.textContent = `Question Bank v${qbVer.toFixed(1)}`;
     const syncNote = document.getElementById('aStatSyncNote');
     if (syncNote) syncNote.textContent = `${queue.length} queued · ${EduSync.DB.getEngine()}`;
 
@@ -88,7 +91,14 @@ EduSync.ADMIN = (function () {
 
   async function renderQuestions(resetPage = true) {
     if (resetPage) qPage = 1;
-    const questions = await EduSync.DB.getQuestions();
+    const [questions, qbVer] = await Promise.all([
+      EduSync.DB.getQuestions(),
+      EduSync.DB.getQbVersion()
+    ]);
+    const vb = document.getElementById('adminQbVersionBadge');
+    if (vb) vb.textContent = `v${qbVer.toFixed(1)}`;
+    const pubBtn = document.getElementById('adminPublishQbBtn');
+    if (pubBtn) pubBtn.textContent = `🚀 Publish v${qbVer.toFixed(1)} to All Devices`;
     const fClass = document.getElementById('aqFilterClass')?.value || 'ALL';
     const fSubj = document.getElementById('aqFilterSubject')?.value || 'ALL';
     const fSearch = (document.getElementById('aqFilterSearch')?.value || '').trim().toLowerCase();
@@ -216,15 +226,17 @@ EduSync.ADMIN = (function () {
     };
 
     await EduSync.DB.saveQuestion(qObj);
+    const newVer = await EduSync.DB.bumpQbVersion();
     closeQuestionModal();
-    EduSync.APP.toast(editingQuestionId ? 'Question updated!' : 'Question added to bank!', 'success');
+    EduSync.APP.toast(editingQuestionId ? `Question updated (QB v${newVer.toFixed(1)})!` : `Question added (QB v${newVer.toFixed(1)})!`, 'success');
     await renderQuestions();
   }
 
   async function deleteQuestion(id) {
     if (!confirm('Delete this question from the Question Bank?')) return;
     await EduSync.DB.deleteQuestion(id);
-    EduSync.APP.toast('Question deleted.', 'info');
+    const newVer = await EduSync.DB.bumpQbVersion();
+    EduSync.APP.toast(`Question deleted (QB v${newVer.toFixed(1)}).`, 'info');
     await renderQuestions();
   }
 
@@ -238,13 +250,20 @@ EduSync.ADMIN = (function () {
         return;
       }
       await EduSync.DB.saveQuestionsBulk(imported);
-      statusEl.innerHTML = `<div class="alert-box success">✅ Successfully imported <strong>${imported.length}</strong> question(s) from <em>${CFG.esc(file.name)}</em>!</div>`;
-      EduSync.APP.toast(`Imported ${imported.length} questions!`, 'success');
+      const newVer = await EduSync.DB.bumpQbVersion();
+      statusEl.innerHTML = `<div class="alert-box success">✅ Successfully imported <strong>${imported.length}</strong> question(s) from <em>${CFG.esc(file.name)}</em>! Local version bumped to <strong>v${newVer.toFixed(1)}</strong> — click "Publish" to push to all devices.</div>`;
+      EduSync.APP.toast(`Imported ${imported.length} questions (v${newVer.toFixed(1)})!`, 'success');
       await renderQuestions();
     } catch (e) {
       statusEl.innerHTML = `<div class="alert-box warn">⚠ Import failed: ${CFG.esc(e.message)}</div>`;
       EduSync.APP.toast(e.message, 'error');
     }
+  }
+
+  async function publishQuestionBankNow() {
+    const res = await EduSync.SYNC.publishQuestionBank();
+    EduSync.APP.toast(res.message, res.ok ? 'success' : 'info');
+    await renderQuestions(false);
   }
 
   async function exportAllQuestionsJSON() {
@@ -468,11 +487,23 @@ EduSync.ADMIN = (function () {
   // ---------- TAB 5: CLOUD SYNC & SETTINGS ----------
   async function renderSyncSettings() {
     const cfg = await EduSync.SYNC.getConfig();
-    const queue = await EduSync.DB.getSyncQueue();
+    const [queue, qbVer] = await Promise.all([
+      EduSync.DB.getSyncQueue(),
+      EduSync.DB.getQbVersion()
+    ]);
     document.getElementById('syncProvider').value = cfg.provider || 'none';
     document.getElementById('syncEndpointUrl').value = cfg.endpointUrl || '';
+    const keyEl = document.getElementById('syncApiKey');
+    if (keyEl) keyEl.value = cfg.apiKey || '';
     document.getElementById('syncAuto').checked = !!cfg.autoSync;
-    document.getElementById('syncQueueStatus').textContent = `${queue.length} record(s) queued · Last Sync: ${cfg.lastSyncAt ? new Date(cfg.lastSyncAt).toLocaleString('en-IN') : 'Never'}`;
+    toggleSyncKeyVisibility();
+    document.getElementById('syncQueueStatus').textContent = `QB Version: v${qbVer.toFixed(1)} · ${queue.length} item(s) queued · Last Sync: ${cfg.lastSyncAt ? new Date(cfg.lastSyncAt).toLocaleString('en-IN') : 'Never'}`;
+  }
+
+  function toggleSyncKeyVisibility() {
+    const prov = document.getElementById('syncProvider')?.value || 'none';
+    const wrap = document.getElementById('syncApiKeyWrap');
+    if (wrap) wrap.classList.toggle('hidden', prov !== 'supabase');
   }
 
   async function saveSyncSettings(ev) {
@@ -480,6 +511,7 @@ EduSync.ADMIN = (function () {
     await EduSync.SYNC.saveConfig({
       provider: document.getElementById('syncProvider').value,
       endpointUrl: document.getElementById('syncEndpointUrl').value.trim(),
+      apiKey: (document.getElementById('syncApiKey')?.value || '').trim(),
       autoSync: document.getElementById('syncAuto').checked
     });
     EduSync.APP.toast('Sync settings saved!', 'success');
@@ -500,8 +532,10 @@ EduSync.ADMIN = (function () {
 
   async function pullQuestionsNow() {
     try {
-      const count = await EduSync.SYNC.pullQuestions();
-      EduSync.APP.toast(`Pulled & saved ${count} questions from cloud!`, 'success');
+      const res = await EduSync.SYNC.pullQuestions(true);
+      const count = typeof res === 'object' ? res.count : res;
+      const ver = typeof res === 'object' && res.version !== null ? ` (v${res.version.toFixed(1)})` : '';
+      EduSync.APP.toast(`Pulled & updated ${count} questions from cloud${ver}!`, 'success');
     } catch (e) {
       EduSync.APP.toast(e.message, 'error');
     }
@@ -530,6 +564,7 @@ EduSync.ADMIN = (function () {
     saveQuestionForm,
     deleteQuestion,
     handleBulkUploadFile,
+    publishQuestionBankNow,
     exportAllQuestionsJSON,
     saveSchoolForm,
     editSchool,
@@ -542,6 +577,7 @@ EduSync.ADMIN = (function () {
     exportAllRecordsXLSX,
     exportAllRecordsCSV,
     saveSyncSettings,
+    toggleSyncKeyVisibility,
     testSync,
     pushQueueNow,
     pullQuestionsNow,

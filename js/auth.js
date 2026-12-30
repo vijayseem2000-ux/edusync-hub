@@ -15,6 +15,8 @@ EduSync.AUTH = (function () {
   let wizardIsAddMode = false; // false = first-time mandatory, true = Register Another School
   let isTeacherUnlocked = false; // Auto-locked on Student Quiz / Results; unlocked ONLY after password check
   let pendingTeacherAction = 'dashboard'; // 'dashboard' | 'logout'
+  let lastGeneratedSchoolSlip = null;
+  let signinRoleHint = 'student'; // 'student' | 'staff' (staff auto-routes School Admin & Super Admin)
 
   // ---------- Compact Pure-JS SHA-256 (works offline even on file://) ----------
   function sha256Hex(ascii) {
@@ -99,11 +101,40 @@ EduSync.AUTH = (function () {
 
   function verifyPassword(account, plainPwd) {
     if (!account) return false;
+    if (account.pinHash && account.pinSalt) {
+      return sha256Hex(`${account.pinSalt}::edusync::${plainPwd}`) === account.pinHash;
+    }
     if (account.passwordHash && account.passwordSalt) {
       return sha256Hex(`${account.passwordSalt}::edusync::${plainPwd}`) === account.passwordHash;
     }
     // Backward compatibility for default seed demo accounts
     return account.password === plainPwd;
+  }
+
+  // Migrate any legacy/seed plain `accessPin` into salted SHA-256 `pinHash` + `pinSalt`
+  // and move the display PIN into local-only `meta['student_pins_local']`.
+  async function migrateStudentPinHashes() {
+    try {
+      const students = await EduSync.DB.getStudents();
+      const pinPairs = {};
+      const updated = [];
+      for (const st of students) {
+        if (st && st.accessPin && !st.pinHash) {
+          const pinStr = String(st.accessPin);
+          const { salt, hash } = hashPassword(pinStr);
+          const clean = { ...st, pinHash: hash, pinSalt: salt };
+          delete clean.accessPin;
+          pinPairs[st.stId] = pinStr;
+          updated.push(clean);
+        }
+      }
+      if (updated.length) {
+        await EduSync.DB.saveStudentsBulk(updated);
+        await EduSync.DB.setLocalStudentPinsBulk(pinPairs);
+      }
+    } catch (e) {
+      console.warn('[Auth] Student PIN migration skipped:', e.message);
+    }
   }
 
   // ---------- Registration Flag & Active Device School ----------
@@ -162,32 +193,37 @@ EduSync.AUTH = (function () {
     } catch (e) {}
   }
 
-  // ---------- Login ----------
+  // ---------- 3-Tier Login (Super Admin | School Admin/Teacher | Student ST_ID) ----------
   async function login(userId, password, roleHint = 'any') {
     const id = String(userId || '').trim();
     const pwd = String(password || '');
-    if (!id || !pwd) throw new Error('Please enter both User ID and Password.');
+    if (!id || !pwd) throw new Error('Please enter both ID / Username and Password.');
 
-    // Check Global Admin first
-    if (roleHint === 'any' || roleHint === 'admin') {
+    // 1. Check Super Admin (Quiz Portal Admin) — auto-routed under Staff / Admin tab
+    if (roleHint === 'any' || roleHint === 'staff' || roleHint === 'admin') {
       const admin = await EduSync.DB.getMeta('admin_creds', EduSync.CONFIG.DEFAULT_ADMIN);
       if (admin && id.toLowerCase() === admin.userId.toLowerCase() && verifyPassword(admin, pwd)) {
         const session = {
           role: 'admin',
           userId: admin.userId,
           name: admin.name,
-          title: admin.title || 'System Administrator'
+          title: admin.title || 'Super Admin — PICTES EduSync Hub'
         };
         saveSession(session);
         return session;
       }
     }
 
-    // Check School Teachers / School Admins
-    if (roleHint === 'any' || roleHint === 'teacher') {
+    // 2. Check School Admin / Teacher (by Username OR School_Code case-insensitively)
+    if (roleHint === 'any' || roleHint === 'staff' || roleHint === 'teacher') {
       const teachers = await EduSync.DB.getTeachers();
+      const lowerId = id.toLowerCase();
       const found = teachers.find(
-        (t) => t.userId.toLowerCase() === id.toLowerCase() && verifyPassword(t, pwd)
+        (t) => (
+          String(t.userId || '').toLowerCase() === lowerId
+          || (t.isSchoolAdmin && String(t.schoolCode || '').toLowerCase() === lowerId)
+          || String(t.schoolCode || '').toLowerCase() === lowerId
+        ) && verifyPassword(t, pwd)
       );
       if (found) {
         const schools = await EduSync.DB.getSchools();
@@ -207,7 +243,136 @@ EduSync.AUTH = (function () {
       }
     }
 
-    throw new Error('Invalid User ID or Password. Check your credentials or register a school.');
+    // 3. Check Student Login (Cross-device ST_ID + 4-digit numeric PIN)
+    if (roleHint === 'any' || roleHint === 'student') {
+      if (roleHint === 'student' && !/^\d{4}$/.test(pwd)) {
+        throw new Error('Please enter your 4-digit numeric PIN (numbers only).');
+      }
+
+      // 3a. Validate FIRST against central cloud server when online (so any PC/tablet/mobile works)
+      let matchSt = null;
+      let validatedFromCloud = false;
+      if (EduSync.SYNC && EduSync.SYNC.fetchRemoteStudent && navigator.onLine) {
+        const remote = await EduSync.SYNC.fetchRemoteStudent(id);
+        if (remote && remote.student) {
+          matchSt = remote.student;
+          validatedFromCloud = true;
+          // Cache student & school locally so quiz continues seamlessly even if internet drops mid-quiz
+          await EduSync.DB.saveStudent(matchSt);
+          if (remote.school && remote.school.schoolCode) {
+            await EduSync.DB.saveSchool(remote.school);
+          }
+        }
+      }
+
+      // 3b. Offline / unconfigured fallback: look up cached IndexedDB student record
+      if (!matchSt) {
+        const students = await EduSync.DB.getStudents();
+        matchSt = students.find((s) => String(s.stId || '').toLowerCase() === id.toLowerCase()) || null;
+      }
+
+      if (matchSt) {
+        const pinOk = verifyPassword(matchSt, pwd) || (matchSt.accessPin && String(matchSt.accessPin) === pwd);
+        if (!pinOk) {
+          throw new Error('Incorrect 4-digit PIN for this ST_ID. Ask your School Admin to verify or reset your PIN.');
+        }
+
+        // Check duplicate submission lock for current quiz cycle unless School Admin explicitly unlocked a re-attempt
+        const isCompleted = matchSt.status === 'Completed' && !matchSt.reattemptAllowed;
+        if (isCompleted) {
+          throw new Error('You have already submitted this quiz cycle. Ask your School Admin to unlock a re-attempt if needed.');
+        }
+
+        const schools = await EduSync.DB.getSchools();
+        const school = schools.find((s) => s.schoolCode === matchSt.schoolCode);
+        const session = {
+          role: 'student',
+          stId: matchSt.stId,
+          userId: matchSt.stId,
+          name: matchSt.name,
+          class: matchSt.class,
+          section: matchSt.section || 'A',
+          classId: matchSt.classId || EduSync.CONFIG.makeClassId(matchSt.class, matchSt.section || 'A'),
+          roll: matchSt.roll || 'N/A',
+          cwsn: !!matchSt.cwsn,
+          reattemptAllowed: !!matchSt.reattemptAllowed,
+          schoolCode: matchSt.schoolCode,
+          schoolName: school ? school.schoolName : (matchSt.schoolName || matchSt.schoolCode),
+          validatedFromCloud
+        };
+        saveSession(session);
+        return session;
+      }
+    }
+
+    if (roleHint === 'student') {
+      throw new Error('Student ID (ST_ID) not found. Check the login slip given by your teacher.');
+    }
+    if (roleHint === 'staff' || roleHint === 'teacher' || roleHint === 'admin') {
+      throw new Error('Invalid School Code / Username or Password.');
+    }
+    throw new Error('Invalid ID / Username or Password. Check your credentials or register a school.');
+  }
+
+  function setSigninRoleHint(role = 'student') {
+    const normalized = (role === 'staff' || role === 'teacher' || role === 'admin') ? 'staff' : 'student';
+    signinRoleHint = normalized;
+    document.querySelectorAll('.signin-role-pill').forEach((btn) => {
+      const active = btn.dataset.role === normalized;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
+    const lbl = document.getElementById('fLoginUserLabel');
+    const inp = document.getElementById('fLoginUserId');
+    const pwdLbl = document.getElementById('fLoginPwdLabel');
+    const pwdInp = document.getElementById('fLoginPassword');
+    const forgotWrap = document.getElementById('fLoginForgotWrap');
+    const studentNote = document.getElementById('fLoginStudentNote');
+    const registerWrap = document.getElementById('fLoginRegisterWrap');
+    const submitBtn = document.getElementById('fLoginSubmitBtn');
+    const sub = document.getElementById('signinRoleSub');
+
+    if (normalized === 'student') {
+      if (lbl) lbl.textContent = 'Student ID (ST_ID)';
+      if (inp) inp.placeholder = 'e.g., GHS-SAHRI-10A-001';
+      if (pwdLbl) pwdLbl.textContent = '4-Digit PIN';
+      if (pwdInp) {
+        pwdInp.placeholder = '•••• (4 digits)';
+        pwdInp.setAttribute('inputmode', 'numeric');
+        pwdInp.setAttribute('pattern', '[0-9]{4}');
+        pwdInp.setAttribute('maxlength', '4');
+        pwdInp.value = pwdInp.value.replace(/[^0-9]/g, '').slice(0, 4);
+      }
+      if (forgotWrap) forgotWrap.classList.add('hidden');
+      if (registerWrap) registerWrap.classList.add('hidden');
+      if (studentNote) studentNote.classList.remove('hidden');
+      if (submitBtn) submitBtn.textContent = 'Start Quiz Login →';
+      if (sub) sub.textContent = 'Enter your ST_ID and 4-digit PIN to start your quiz';
+    } else {
+      if (lbl) lbl.textContent = 'School Code / Username';
+      if (inp) inp.placeholder = 'e.g., GHS-SAHRI-01 or username';
+      if (pwdLbl) pwdLbl.textContent = 'Password';
+      if (pwdInp) {
+        pwdInp.placeholder = 'Enter your password';
+        pwdInp.removeAttribute('inputmode');
+        pwdInp.removeAttribute('pattern');
+        pwdInp.setAttribute('maxlength', '128');
+      }
+      if (forgotWrap) forgotWrap.classList.remove('hidden');
+      if (registerWrap) registerWrap.classList.remove('hidden');
+      if (studentNote) studentNote.classList.add('hidden');
+      if (submitBtn) submitBtn.textContent = 'Sign In →';
+      if (sub) sub.textContent = 'School Admin & Administrator sign in';
+    }
+    document.getElementById('frontLoginError')?.classList.add('hidden');
+  }
+
+  function sanitizeLoginPwdInput(inputEl) {
+    if (!inputEl) return;
+    if (signinRoleHint === 'student') {
+      inputEl.value = inputEl.value.replace(/[^0-9]/g, '').slice(0, 4);
+    }
   }
 
   function logout() {
@@ -327,6 +492,8 @@ EduSync.AUTH = (function () {
     document.getElementById('signinResetCard')?.classList.add('hidden');
     document.getElementById('frontLoginError')?.classList.add('hidden');
     document.getElementById('frontLoginSuccess')?.classList.add('hidden');
+    // Default to clean Student tab on normal visits; open Staff / Admin when redirected from School Registration
+    setSigninRoleHint(prefillCreated ? 'staff' : 'student');
     const uEl = document.getElementById('fLoginUserId');
     const pEl = document.getElementById('fLoginPassword');
     if (pEl) pEl.value = '';
@@ -488,6 +655,86 @@ EduSync.AUTH = (function () {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function generateSetupCredentials() {
+    const nameEl = document.getElementById('suSchoolName');
+    const codeEl = document.getElementById('suSchoolCode');
+    const pwdEl = document.getElementById('suPassword');
+    const confEl = document.getElementById('suConfirmPassword');
+    const userEl = document.getElementById('suUsername');
+    const nameVal = nameEl ? nameEl.value.trim() : '';
+    const existingCode = codeEl ? codeEl.value.trim() : '';
+    const autoCode = EduSync.CONFIG.generateSchoolCode(nameVal, existingCode);
+    if (codeEl && !existingCode) codeEl.value = autoCode;
+    const autoPwd = EduSync.CONFIG.generatePassword(8);
+    if (pwdEl) { pwdEl.value = autoPwd; pwdEl.type = 'text'; }
+    if (confEl) { confEl.value = autoPwd; confEl.type = 'text'; }
+    if (userEl && !userEl.value.trim()) {
+      userEl.value = (codeEl ? codeEl.value : autoCode).toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+    EduSync.APP.toast(`Generated School Code & secure password! Save or print the slip after registering.`, 'success');
+  }
+
+  function copySchoolSlip() {
+    if (!lastGeneratedSchoolSlip) {
+      EduSync.APP.toast('No registration slip available yet.', 'warn');
+      return;
+    }
+    const s = lastGeneratedSchoolSlip;
+    const txt = [
+      'EduSync Hub — School Admin Login Slip (PICTES)',
+      '----------------------------------------------',
+      `School Name  : ${s.schoolName}`,
+      `School Code  : ${s.schoolCode}`,
+      s.udise ? `UDISE Code   : ${s.udise}` : null,
+      `District     : ${s.district || '—'}${s.block ? ' / ' + s.block : ''}`,
+      `Admin Name   : ${s.headName}`,
+      `Username     : ${s.username}`,
+      `Password     : ${s.password}`,
+      `Registered   : ${s.registeredAt}`,
+      '----------------------------------------------',
+      'Sign in using your School Code OR Username + Password.'
+    ].filter(Boolean).join('\n');
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt)
+        .then(() => EduSync.APP.toast('School Login Slip copied to clipboard!', 'success'))
+        .catch(() => EduSync.APP.toast('Could not copy automatically — use Print Slip.', 'warn'));
+    } else {
+      EduSync.APP.toast('Use Print Slip to save a copy.', 'info');
+    }
+  }
+
+  function printSchoolSlip() {
+    if (!lastGeneratedSchoolSlip) return;
+    const s = lastGeneratedSchoolSlip;
+    const area = document.getElementById('print-slips-area');
+    if (!area) return;
+    const esc = EduSync.CONFIG.esc;
+    area.innerHTML = `
+      <div class="slip-print-single">
+        <div class="report-header">
+          <h2 class="report-title">EduSync Hub — School Admin Login Slip</h2>
+          <p class="report-subtitle">${esc(EduSync.CONFIG.BOARD_NAME)}</p>
+        </div>
+        <div class="info-grid" style="grid-template-columns:repeat(2,1fr);margin:14px 0;">
+          <div class="info-cell"><span>School Name</span><strong>${esc(s.schoolName)}</strong></div>
+          <div class="info-cell"><span>School Code (Login ID)</span><strong class="mono" style="font-size:1.1rem;">${esc(s.schoolCode)}</strong></div>
+          <div class="info-cell"><span>District / Block</span><strong>${esc([s.district, s.block].filter(Boolean).join(' · ') || '—')}</strong></div>
+          <div class="info-cell"><span>School Quiz Admin</span><strong>${esc(s.headName)}</strong></div>
+          <div class="info-cell"><span>Username</span><strong class="mono">${esc(s.username)}</strong></div>
+          <div class="info-cell"><span>Password</span><strong class="mono" style="font-size:1.1rem;">${esc(s.password)}</strong></div>
+        </div>
+        <p style="font-size:10pt;color:#334155;margin:10px 0 0;">Keep this slip confidential. Sign in at Step 2 using <strong>School Code</strong> (or Username) + <strong>Password</strong>.</p>
+      </div>
+    `;
+    document.body.classList.add('print-slips');
+    document.body.classList.remove('print-report', 'print-class-summary', 'print-status-report');
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => document.body.classList.remove('print-slips'), 300);
+    }, 60);
+  }
+
   async function handleSetupSubmit(ev) {
     ev.preventDefault();
     const errEl = document.getElementById('setupError');
@@ -499,22 +746,34 @@ EduSync.AUTH = (function () {
     errEl.classList.add('hidden');
 
     const schoolName = document.getElementById('suSchoolName').value.trim();
-    const schoolCode = document.getElementById('suSchoolCode').value.trim().toUpperCase().replace(/\s+/g, '-');
+    const rawCode = document.getElementById('suSchoolCode').value.trim().toUpperCase().replace(/\s+/g, '-');
     const district = document.getElementById('suDistrict').value.trim();
     const block = document.getElementById('suBlock').value.trim();
     const headName = document.getElementById('suHeadName').value.trim();
-    const username = document.getElementById('suUsername').value.trim();
-    const password = document.getElementById('suPassword').value;
+    let username = document.getElementById('suUsername').value.trim();
+    let password = document.getElementById('suPassword').value;
     const confirmPwd = document.getElementById('suConfirmPassword').value;
 
-    // Validations
+    // Validations (auto-generate School_Code or Password if left blank!)
     if (!schoolName) return showErr('School Name is required.');
-    if (!schoolCode || schoolCode.length < 3) return showErr('Please enter a valid School Code / UDISE Code (at least 3 characters).');
     if (!headName) return showErr('School Quiz Admin Name is required.');
+
+    const schoolCode = rawCode || EduSync.CONFIG.generateSchoolCode(schoolName, '');
+    if (schoolCode.length < 3) return showErr('Please enter a valid School Code / UDISE Code (at least 3 characters).');
+
+    if (!username) {
+      username = schoolCode.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (username.length < 4) username = `sch${username}`;
+    }
     if (/\s/.test(username)) return showErr('Username must not contain spaces.');
     if (username.length < 4) return showErr('Username must be at least 4 characters long.');
-    if (password.length < 6) return showErr('Password must be at least 6 characters long.');
-    if (password !== confirmPwd) return showErr('Password and Confirm Password do not match.');
+
+    if (!password && !confirmPwd) {
+      password = EduSync.CONFIG.generatePassword(8);
+    } else {
+      if (password.length < 6) return showErr('Password must be at least 6 characters long.');
+      if (password !== confirmPwd) return showErr('Password and Confirm Password do not match.');
+    }
 
     // Uniqueness checks
     const [schools, teachers, admin] = await Promise.all([
@@ -540,6 +799,7 @@ EduSync.AUTH = (function () {
     const schoolObj = {
       schoolCode,
       schoolName,
+      udise: /^\d{6,}$/.test(schoolCode.replace(/\D/g, '')) ? schoolCode : '',
       district,
       block,
       registeredBy: headName,
@@ -560,6 +820,9 @@ EduSync.AUTH = (function () {
 
     await EduSync.DB.saveSchool(schoolObj);
     await EduSync.DB.saveTeacher(accountObj);
+    // Queue for central cloud server sync when online
+    EduSync.SYNC?.enqueueEntity?.('school', schoolObj)?.catch?.(() => {});
+    EduSync.SYNC?.enqueueEntity?.('teacher', accountObj)?.catch?.(() => {});
 
     const regFlag = {
       registered: true,
@@ -577,19 +840,25 @@ EduSync.AUTH = (function () {
     // Refresh school dropdown in Student Portal
     await EduSync.QUIZ.populateSchools();
 
-    // Remember username for Step 2 Sign In prefill
-    lastCreatedUsername = username;
+    // Remember for Step 2 Sign In prefill + Slip copy/print (memory-only for plain password)
+    lastCreatedUsername = schoolCode;
+    lastGeneratedSchoolSlip = {
+      schoolName, schoolCode, udise: schoolObj.udise, district, block, headName, username, password,
+      registeredAt: new Date(nowIso).toLocaleString('en-IN')
+    };
 
-    // Show confirmation card
+    // Show confirmation card with generated School_Code & Password
     document.getElementById('scSchoolName').textContent = schoolName;
     document.getElementById('scSchoolCode').textContent = schoolCode;
     document.getElementById('scDistrict').textContent = [district, block].filter(Boolean).join(' · ') || '—';
     document.getElementById('scHeadName').textContent = headName;
     document.getElementById('scUsername').textContent = username;
+    const pwdOut = document.getElementById('scPassword');
+    if (pwdOut) pwdOut.textContent = password;
 
     document.getElementById('setupFormCard').classList.add('hidden');
     document.getElementById('setupConfirmCard').classList.remove('hidden');
-    EduSync.APP.toast(`School "${schoolName}" registered successfully!`, 'success');
+    EduSync.APP.toast(`School "${schoolName}" registered! Code: ${schoolCode}`, 'success');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -825,16 +1094,29 @@ EduSync.AUTH = (function () {
     errEl.classList.add('hidden');
     document.getElementById('frontLoginSuccess')?.classList.add('hidden');
     try {
-      const user = await login(id, pwd, 'any');
-      // Save active school when a school-level account logs in
+      const user = await login(id, pwd, signinRoleHint || 'any');
       if (user.schoolCode) {
         await setActiveSchoolCode(user.schoolCode);
       }
       await EduSync.QUIZ.populateSchools();
-      // Step 3: Unlock Student Quiz card (with school locked for school-level users)
-      EduSync.APP.showView('home-view');
-      EduSync.APP.updateHeaderAuthButton();
-      EduSync.APP.toast(`Signed in as ${user.name}! Use "Admin / Teacher Dashboard" in the top bar anytime.`, 'success');
+
+      // Route based on 3-tier role:
+      if (user.role === 'admin') {
+        isTeacherUnlocked = true;
+        EduSync.APP.showView('admin-view');
+        EduSync.ADMIN.open();
+        EduSync.APP.toast(`Signed in as Super Admin (${user.name}).`, 'success');
+      } else if (user.role === 'student') {
+        isTeacherUnlocked = false;
+        EduSync.APP.showView('home-view');
+        EduSync.APP.updateHeaderAuthButton();
+        EduSync.APP.toast(`Welcome ${user.name} (${user.stId})! Choose your Medium to begin.`, 'success');
+      } else {
+        // School Admin / Teacher -> unlocks Step 3 Student Quiz with locked School; Dashboard stays behind password check
+        EduSync.APP.showView('home-view');
+        EduSync.APP.updateHeaderAuthButton();
+        EduSync.APP.toast(`Signed in as ${user.name} (${user.schoolCode}). Open "Teacher Dashboard" anytime with your password.`, 'success');
+      }
     } catch (e) {
       errEl.textContent = e.message;
       errEl.classList.remove('hidden');
@@ -961,6 +1243,12 @@ EduSync.AUTH = (function () {
     frontLogout,
     handleFrontLoginSubmit,
     handleFrontSignupSubmit,
+    setSigninRoleHint,
+    sanitizeLoginPwdInput,
+    migrateStudentPinHashes,
+    generateSetupCredentials,
+    copySchoolSlip,
+    printSchoolSlip,
     goToSignInAfterSignup
   };
 })();

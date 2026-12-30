@@ -78,12 +78,25 @@ EduSync.APP = (function () {
       return;
     }
 
+    // Students logged in with their own ST_ID NEVER see Teacher Dashboard button; show safe Sign Out on home/submitted only
+    if (user.role === 'student') {
+      btn.classList.add('hidden');
+      if (logoutBtn) {
+        logoutBtn.classList.remove('hidden');
+        logoutBtn.innerHTML = '<span>Sign Out</span>';
+        logoutBtn.title = 'Sign out so next student can sign in';
+        logoutBtn.onclick = () => EduSync.AUTH.confirmAndLogout();
+      }
+      return;
+    }
+
     const inUnlockedDashboard = EduSync.AUTH.isDashboardUnlocked() && (activeView === 'teacher-view' || activeView === 'admin-view' || activeView === 'result-view');
 
     // Keep Logout strictly inside the unlocked Teacher/Admin Dashboard so students cannot log out
     if (logoutBtn) {
       logoutBtn.classList.toggle('hidden', !inUnlockedDashboard);
-      logoutBtn.onclick = () => EduSync.AUTH.confirmAndLogout();
+      logoutBtn.innerHTML = '<span>Switch School / Logout</span>';
+      logoutBtn.onclick = () => EduSync.AUTH.requestTeacherAction('logout');
     }
 
     btn.classList.remove('hidden');
@@ -143,8 +156,9 @@ EduSync.APP = (function () {
     updateNetworkBadge();
     window.addEventListener('online', () => {
       updateNetworkBadge();
-      toast('Back Online — checking offline sync queue...', 'success');
+      toast('Back Online — syncing records & checking Question Bank version...', 'success');
       EduSync.SYNC.flushQueue().catch(() => {});
+      EduSync.SYNC.checkAndSyncQuestionBank(true).catch(() => {});
     });
     window.addEventListener('offline', () => {
       updateNetworkBadge();
@@ -153,6 +167,7 @@ EduSync.APP = (function () {
 
     // 3. Initialize IndexedDB (or localStorage fallback) & seed data
     const engine = await EduSync.DB.init();
+    await EduSync.AUTH.migrateStudentPinHashes?.();
     const engEl = document.getElementById('storageEngineText');
     if (engEl) engEl.textContent = `Storage: ${engine}`;
 
@@ -181,6 +196,13 @@ EduSync.APP = (function () {
 
     // 6. Register Service Worker for full PWA offline caching
     registerServiceWorker();
+
+    // 6b. Silently check central server for newer Question Bank version when online
+    if (navigator.onLine) {
+      setTimeout(() => {
+        EduSync.SYNC.checkAndSyncQuestionBank(true).catch(() => {});
+      }, 1500);
+    }
 
     // 7. Close modals on Escape key
     document.addEventListener('keydown', (e) => {
