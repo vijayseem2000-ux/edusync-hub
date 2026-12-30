@@ -1,0 +1,36 @@
+﻿id,class,subject,question_en,opt_en_0,opt_en_1,opt_en_2,opt_en_3,question_pa,opt_pa_0,opt_pa_1,opt_pa_2,opt_pa_3,question_hi,opt_hi_0,opt_hi_1,opt_hi_2,opt_hi_3,correct_index
+ENG-6-001,6,English,Which of the following is a noun?,Run,Book,Quickly,Beautiful,,,,,,,,,,,1
+ENG-6-002,6,English,Choose the correct plural form of 'Child'.,Childs,Childes,Children,Childrens,,,,,,,,,,,2
+ENG-6-003,6,English,What is the opposite (antonym) of 'Honest'?,Kind,Dishonest,Brave,Polite,,,,,,,,,,,1
+ENG-6-004,6,English,Fill in the blank: She _____ to school every day.,go,goes,going,gone,,,,,,,,,,,1
+ENG-6-005,6,English,Which punctuation mark is used at the end of a question?,Full stop (.),"Comma (,)",Question mark (?),Exclamation mark (!),,,,,,,,,,,2
+PUN-6-001,6,Punjabi,,,,,,ਪੰਜਾਬੀ ਵਰਣਮਾਲਾ (ਗੁਰਮੁਖੀ) ਵਿੱਚ ਕੁੱਲ ਕਿੰਨੇ ਅੱਖਰ ਹੁੰਦੇ ਹਨ?,32,35,41,45,,,,,,2
+PUN-6-002,6,Punjabi,,,,,,'ਸੂਰਜ' ਸ਼ਬਦ ਦਾ ਸਮਾਨਾਰਥਕ ਸ਼ਬਦ ਕਿਹੜਾ ਹੈ?,ਚੰਦਰਮਾ,ਰਵੀ,ਤਾਰਾ,ਰਾਤ,,,,,,1
+PUN-6-003,6,Punjabi,,,,,,'ਵੱਡਾ' ਸ਼ਬਦ ਦਾ ਵਿਰੋਧੀ ਸ਼ਬਦ ਚੁਣੋ।,ਉੱਚਾ,ਛੋਟਾ,ਮੋਟਾ,ਲੰਬਾ,,,,,,1
+PUN-6-004,6,Punjabi,,,,,,ਹੇਠ ਲਿਖਿਆਂ ਵਿੱਚੋਂ ਕਿਹੜਾ ਸ਼ਬਦ 'ਨਾਂਵ' ਹੈ?,ਦੌੜਨਾ,ਸੋਹਣਾ,ਪੰਜਾਬ,ਹੌਲੀ,,,,,,2
+PUN-6-005,6,Punjabi,,,,,,'ਕਿਤਾਬ' ਦਾ ਬਹੁਵਚਨ ਕੀ ਹੋਵੇਗਾ?,ਕਿਤਾਬੇ,ਕਿਤਾਬਾਂ,ਕਿਤਾਬੀ,ਕਿਤਾਬੋਂ,,,,,,1
+HIN-6-001,6,Hindi,,,,,,,,,,,"किसी व्यक्ति, वस्तु या स्थान के नाम को क्या कहते हैं?",सर्वनाम,संज्ञा,क्रिया,विशेषण,1
+HIN-6-002,6,Hindi,,,,,,,,,,,'सत्य' का विलोम शब्द क्या है?,सच,असत्य,धर्म,न्याय,1
+HIN-6-003,6,Hindi,,,,,,,,,,,'कमल' शब्द का पर्यायवाची चुनिए।,जलज,पवन,अग्नि,गगन,0
+HIN-6-004,6,Hindi,,,,,,,,,,,हिंदी भाषा की लिपि कौन सी है?,गुरमुखी,रोमन,देवनागरी,फ़ारसी,2
+HIN-6-005,6,Hindi,,,,,,,,,,,'लड़का' शब्द का स्त्रीलिंग रूप क्या है?,लड़के,लड़की,बालक,बच्ची,1
+MAT-6-001,6,Math,Which is the smallest whole number?,1,0,-1,2,ਸਭ ਤੋਂ ਛੋਟੀ ਪੂਰਨ ਸੰਖਿਆ ਕਿਹੜੀ ਹੈ?,1,0,-1,2,सबसे छोटी पूर्ण संख्या कौन सी है?,1,0,-1,2,1
+MAT-6-002,6,Math,"What is the place value of 5 in the number 4,582?",5,50,500,5000,"ਸੰਖਿਆ 4,582 ਵਿੱਚ 5 ਦਾ ਸਥਾਨਕ ਮੁੱਲ ਕੀ ਹੈ?",5,50,500,5000,"संख्या 4,582 में 5 का स्थानीय मान क्या है?",5,50,500,5000,2
+MAT-6-003,6,Math,Which of the following is the only even prime number?,0,2,4,6,ਹੇਠ ਲਿਖਿਆਂ ਵਿੱਚੋਂ ਕਿਹੜੀ ਇੱਕੋ-ਇੱਕ ਜਿਸਤ ਅਭਾਜ ਸੰਖਿਆ ਹੈ?,0,2,4,6,निम्नलिखित में से कौन सी एकमात्र सम अभाज्य संख्या है?,0,2,4,6,1
+MAT-6-004,6,Math,What is the perimeter of a square with side 5 cm?,10 cm,15 cm,20 cm,25 cm,5 ਸੈਂਟੀਮੀਟਰ ਭੁਜਾ ਵਾਲੇ ਵਰਗ ਦਾ ਪਰਿਮਾਪ ਕੀ ਹੈ?,10 ਸੈਂ.ਮੀ.,15 ਸੈਂ.ਮੀ.,20 ਸੈਂ.ਮੀ.,25 ਸੈਂ.ਮੀ.,5 सेमी भुजा वाले वर्ग का परिमाप क्या है?,10 सेमी,15 सेमी,20 सेमी,25 सेमी,2
+MAT-6-005,6,Math,How many degrees are there in a right angle?,45°,60°,90°,180°,ਇੱਕ ਸਮਕੋਣ ਵਿੱਚ ਕਿੰਨੇ ਡਿਗਰੀ ਹੁੰਦੇ ਹਨ?,45°,60°,90°,180°,एक समकोण में कितने डिग्री होते हैं?,45°,60°,90°,180°,2
+SCI-6-001,6,Science,Which vitamin is mainly obtained from sunlight?,Vitamin A,Vitamin B,Vitamin C,Vitamin D,ਸੂਰਜ ਦੀ ਰੌਸ਼ਨੀ ਤੋਂ ਮੁੱਖ ਤੌਰ 'ਤੇ ਕਿਹੜਾ ਵਿਟਾਮਿਨ ਮਿਲਦਾ ਹੈ?,ਵਿਟਾਮਿਨ A,ਵਿਟਾਮਿਨ B,ਵਿਟਾਮਿਨ C,ਵਿਟਾਮਿਨ D,सूर्य के प्रकाश से मुख्य रूप से कौन सा विटामिन प्राप्त होता है?,विटामिन A,विटामिन B,विटामिन C,विटामिन D,3
+SCI-6-002,6,Science,Which part of a plant absorbs water and minerals from the soil?,Leaf,Stem,Root,Flower,ਪੌਦੇ ਦਾ ਕਿਹੜਾ ਹਿੱਸਾ ਮਿੱਟੀ ਤੋਂ ਪਾਣੀ ਅਤੇ ਖਣਿਜ ਸੋਖਦਾ ਹੈ?,ਪੱਤਾ,ਤਣਾ,ਜੜ੍ਹ,ਫੁੱਲ,पौधे का कौन सा भाग मिट्टी से पानी और खनिज सोखता है?,पत्ता,तना,जड़,फूल,2
+SCI-6-003,6,Science,Which material allows light to pass through it completely?,Wood,Clear glass,Cardboard,Iron,ਕਿਹੜਾ ਪਦਾਰਥ ਆਪਣੇ ਵਿੱਚੋਂ ਰੌਸ਼ਨੀ ਨੂੰ ਪੂਰੀ ਤਰ੍ਹਾਂ ਲੰਘਣ ਦਿੰਦਾ ਹੈ?,ਲੱਕੜ,ਸਾਫ਼ ਸ਼ੀਸ਼ਾ,ਗੱਤਾ,ਲੋਹਾ,कौन सा पदार्थ प्रकाश को अपने अंदर से पूरी तरह गुजरने देता है?,लकड़ी,साफ़ कांच,गत्ता,लोहा,1
+SCI-6-004,6,Science,Which gas is most abundant in Earth's atmosphere?,Oxygen,Carbon dioxide,Nitrogen,Hydrogen,ਧਰਤੀ ਦੇ ਵਾਯੂਮੰਡਲ ਵਿੱਚ ਕਿਹੜੀ ਗੈਸ ਸਭ ਤੋਂ ਵੱਧ ਮਾਤਰਾ ਵਿੱਚ ਹੈ?,ਆਕਸੀਜਨ,ਕਾਰਬਨ ਡਾਈਆਕਸਾਈਡ,ਨਾਈਟ੍ਰੋਜਨ,ਹਾਈਡ੍ਰੋਜਨ,पृथ्वी के वायुमंडल में कौन सी गैस सबसे अधिक मात्रा में है?,ऑक्सीजन,कार्बन डाइऑक्साइड,नाइट्रोजन,हाइड्रोजन,2
+SCI-6-005,6,Science,How many poles does a bar magnet have?,One,Two,Three,Four,ਇੱਕ ਛੜ ਚੁੰਬਕ ਦੇ ਕਿੰਨੇ ਧਰੁਵ ਹੁੰਦੇ ਹਨ?,ਇੱਕ,ਦੋ,ਤਿੰਨ,ਚਾਰ,एक छड़ चुंबक के कितने ध्रुव होते हैं?,एक,दो,तीन,चार,1
+SST-6-001,6,Social Science,Which planet is known as the 'Blue Planet'?,Mars,Earth,Venus,Jupiter,ਕਿਹੜੇ ਗ੍ਰਹਿ ਨੂੰ 'ਨੀਲਾ ਗ੍ਰਹਿ' ਕਿਹਾ ਜਾਂਦਾ ਹੈ?,ਮੰਗਲ,ਧਰਤੀ,ਸ਼ੁੱਕਰ,ਬ੍ਰਹਿਸਪਤੀ,किस ग्रह को 'नीला ग्रह' कहा जाता है?,मंगल,पृथ्वी,शुक्र,बृहस्पति,1
+SST-6-002,6,Social Science,Which is the largest continent in the world?,Africa,Europe,Asia,Australia,ਦੁਨੀਆਂ ਦਾ ਸਭ ਤੋਂ ਵੱਡਾ ਮਹਾਂਦੀਪ ਕਿਹੜਾ ਹੈ?,ਅਫਰੀਕਾ,ਯੂਰਪ,ਏਸ਼ੀਆ,ਆਸਟ੍ਰੇਲੀਆ,दुनिया का सबसे बड़ा महाद्वीप कौन सा है?,अफ्रीका,यूरोप,एशिया,ऑस्ट्रेलिया,2
+SST-6-003,6,Social Science,The Indus Valley Civilization is also known as:,Harappan Civilization,Roman Civilization,Greek Civilization,Mayan Civilization,ਸਿੰਧੂ ਘਾਟੀ ਦੀ ਸੱਭਿਅਤਾ ਨੂੰ ਹੋਰ ਕਿਸ ਨਾਂ ਨਾਲ ਜਾਣਿਆ ਜਾਂਦਾ ਹੈ?,ਹੜੱਪਾ ਸੱਭਿਅਤਾ,ਰੋਮਨ ਸੱਭਿਅਤਾ,ਯੂਨਾਨੀ ਸੱਭਿਅਤਾ,ਮਾਇਆ ਸੱਭਿਅਤਾ,सिंधु घाटी सभ्यता को और किस नाम से जाना जाता है?,हड़प्पा सभ्यता,रोमन सभ्यता,यूनानी सभ्यता,माया सभ्यता,0
+SST-6-004,6,Social Science,Who is the head of a Gram Panchayat?,District Collector,Sarpanch,Governor,MLA,ਗ੍ਰਾਮ ਪੰਚਾਇਤ ਦਾ ਮੁਖੀ ਕੌਣ ਹੁੰਦਾ ਹੈ?,ਜ਼ਿਲ੍ਹਾ ਕੁਲੈਕਟਰ,ਸਰਪੰਚ,ਰਾਜਪਾਲ,ਵਿਧਾਇਕ,ग्राम पंचायत का मुखिया कौन होता है?,जिला कलेक्टर,सरपंच,राज्यपाल,विधायक,1
+SST-6-005,6,Social Science,In which direction does the Sun appear to rise?,West,North,East,South,ਸੂਰਜ ਕਿਸ ਦਿਸ਼ਾ ਵਿੱਚ ਚੜ੍ਹਦਾ ਦਿਖਾਈ ਦਿੰਦਾ ਹੈ?,ਪੱਛਮ,ਉੱਤਰ,ਪੂਰਬ,ਦੱਖਣ,सूर्य किस दिशा में उगता हुआ दिखाई देता है?,पश्चिम,उत्तर,पूर्व,दक्षिण,2
+COM-6-001,6,Computer,Which part is known as the 'Brain' of the computer?,Monitor,Keyboard,CPU,Mouse,ਕੰਪਿਊਟਰ ਦਾ 'ਦਿਮਾਗ' ਕਿਸ ਹਿੱਸੇ ਨੂੰ ਕਿਹਾ ਜਾਂਦਾ ਹੈ?,ਮਾਨੀਟਰ,ਕੀਬੋਰਡ,CPU,ਮਾਊਸ,कंप्यूटर का 'मस्तिष्क' किस भाग को कहा जाता है?,मॉनिटर,कीबोर्ड,CPU,माउस,2
+COM-6-002,6,Computer,Which of the following is an input device?,Printer,Speaker,Monitor,Keyboard,ਹੇਠ ਲਿਖਿਆਂ ਵਿੱਚੋਂ ਕਿਹੜਾ ਇੱਕ ਇਨਪੁੱਟ ਡਿਵਾਈਸ ਹੈ?,ਪ੍ਰਿੰਟਰ,ਸਪੀਕਰ,ਮਾਨੀਟਰ,ਕੀਬੋਰਡ,निम्नलिखित में से कौन सा एक इनपुट डिवाइस है?,प्रिंटर,स्पीकर,मॉनिटर,कीबोर्ड,3
+COM-6-003,6,Computer,Which software is commonly used to draw and color pictures in Windows?,MS Paint,Calculator,Notepad,Clock,ਵਿੰਡੋਜ਼ ਵਿੱਚ ਤਸਵੀਰਾਂ ਬਣਾਉਣ ਅਤੇ ਰੰਗ ਭਰਨ ਲਈ ਕਿਹੜਾ ਸਾਫਟਵੇਅਰ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ?,MS Paint,ਕੈਲਕੂਲੇਟਰ,ਨੋਟਪੈਡ,ਘੜੀ,विंडोज में चित्र बनाने और रंग भरने के लिए किस सॉफ्टवेयर का उपयोग किया जाता है?,MS Paint,कैलकुलेटर,नोटपैड,घड़ी,0
+COM-6-004,6,Computer,What is the main screen that appears after starting a Windows computer?,Taskbar,Desktop,Recycle Bin,File Explorer,ਵਿੰਡੋਜ਼ ਕੰਪਿਊਟਰ ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਬਾਅਦ ਦਿਖਾਈ ਦੇਣ ਵਾਲੀ ਮੁੱਖ ਸਕ੍ਰੀਨ ਨੂੰ ਕੀ ਕਹਿੰਦੇ ਹਨ?,ਟਾਸਕਬਾਰ,ਡੈਸਕਟਾਪ,ਰੀਸਾਈਕਲ ਬਿਨ,ਫਾਈਲ ਐਕਸਪਲੋਰਰ,विंडोज कंप्यूटर शुरू करने के बाद दिखाई देने वाली मुख्य स्क्रीन को क्या कहते हैं?,टास्कबार,डेस्कटॉप,रीसायकल बिन,फ़ाइल एक्सप्लोरर,1
+COM-6-005,6,Computer,Where do deleted files go by default in Windows?,My Documents,Desktop,Recycle Bin,Control Panel,ਵਿੰਡੋਜ਼ ਵਿੱਚ ਡਿਲੀਟ ਕੀਤੀਆਂ ਫਾਈਲਾਂ ਪਹਿਲਾਂ ਕਿੱਥੇ ਜਾਂਦੀਆਂ ਹਨ?,My Documents,Desktop,Recycle Bin,Control Panel,विंडोज में डिलीट की गई फ़ाइलें पहले कहाँ जाती हैं?,My Documents,Desktop,Recycle Bin,Control Panel,2

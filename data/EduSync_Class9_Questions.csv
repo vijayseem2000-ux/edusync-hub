@@ -1,0 +1,36 @@
+﻿id,class,subject,question_en,opt_en_0,opt_en_1,opt_en_2,opt_en_3,question_pa,opt_pa_0,opt_pa_1,opt_pa_2,opt_pa_3,question_hi,opt_hi_0,opt_hi_1,opt_hi_2,opt_hi_3,correct_index
+ENG-9-001,9,English,"Choose the correct indirect speech: He said, 'I am busy.'",He said that he was busy.,He said that I am busy.,He said he is busy.,He told that he was busy.,,,,,,,,,,,0
+ENG-9-002,9,English,Identify the figure of speech: 'The wind whispered through the trees.',Simile,Metaphor,Personification,Hyperbole,,,,,,,,,,,2
+ENG-9-003,9,English,"Choose the correct verb form: 'By next year, she _____ her degree.'",completes,completed,will have completed,is completing,,,,,,,,,,,2
+ENG-9-004,9,English,What is the synonym of 'Courageous'?,Timid,Fearless,Weak,Careless,,,,,,,,,,,1
+ENG-9-005,9,English,Select the sentence with correct punctuation.,Where are you going.,Where are you going!,Where are you going?,where are you going?,,,,,,,,,,,2
+PUN-9-001,9,Punjabi,,,,,,'ਕਿਰਿਆ ਵਿਸ਼ੇਸ਼ਣ' ਕਿਸ ਦੀ ਵਿਸ਼ੇਸ਼ਤਾ ਦੱਸਦਾ ਹੈ?,ਨਾਂਵ ਦੀ,ਪੜਨਾਂਵ ਦੀ,ਕਿਰਿਆ ਦੀ,ਵਿਸ਼ੇਸ਼ਣ ਦੀ,,,,,,2
+PUN-9-002,9,Punjabi,,,,,,'ਗੁਰਦਿਆਲ ਸਿੰਘ' ਪੰਜਾਬੀ ਸਾਹਿਤ ਦੇ ਪ੍ਰਸਿੱਧ ਕੀ ਸਨ?,ਨਾਵਲਕਾਰ,ਸਾਇੰਸਦਾਨ,ਗਾਇਕ,ਚਿੱਤਰਕਾਰ,,,,,,0
+PUN-9-003,9,Punjabi,,,,,,'ਜੋ ਬੋਲਦਾ ਹੈ ਉਹ ਸੁਣਦਾ ਵੀ ਹੈ' — ਇਸ ਵਾਕ ਵਿੱਚ 'ਜੋ' ਕੀ ਹੈ?,ਨਾਂਵ,ਪੜਨਾਂਵ (ਸੰਬੰਧਵਾਚਕ),ਕਿਰਿਆ,ਯੋਜਕ,,,,,,1
+PUN-9-004,9,Punjabi,,,,,,'ਇੱਕ ਪੰਥ ਦੋ ਕਾਜ' ਅਖਾਣ ਦਾ ਕੀ ਅਰਥ ਹੈ?,ਇੱਕੋ ਕੰਮ ਨਾਲ ਦੋ ਲਾਭ,ਦੋਵੇਂ ਹੱਥ ਖਾਲੀ,ਬਹੁਤ ਮਿਹਨਤ ਕਰਨੀ,ਨੁਕਸਾਨ ਹੋਣਾ,,,,,,0
+PUN-9-005,9,Punjabi,,,,,,'ਅੱਗ' ਦਾ ਸਮਾਨਾਰਥਕ ਸ਼ਬਦ ਕਿਹੜਾ ਹੈ?,ਪਾਣੀ,ਅਗਨੀ,ਹਵਾ,ਧਰਤੀ,,,,,,1
+HIN-9-001,9,Hindi,,,,,,,,,,,'प्रत्यय' शब्द के कहाँ लगते हैं?,आरंभ में,अंत में,बीच में,अलग से,1
+HIN-9-002,9,Hindi,,,,,,,,,,,हिंदी साहित्य में 'उपन्यास सम्राट' किसे कहा जाता है?,जयशंकर प्रसाद,मुंशी प्रेमचंद,कबीरदास,तुलसीदास,1
+HIN-9-003,9,Hindi,,,,,,,,,,,'रात' शब्द का तत्सम रूप क्या है?,रात्रि,निशा,रजनी,संध्या,0
+HIN-9-004,9,Hindi,,,,,,,,,,,'आस्तीन का साँप' मुहावरे का अर्थ है:,सच्चा मित्र,कपटी मित्र,खतरनाक जानवर,बहादुर व्यक्ति,1
+HIN-9-005,9,Hindi,,,,,,,,,,,वाक्य के मुख्य कितने अंग होते हैं?,एक,दो,तीन,चार,1
+MAT-9-001,9,Math,Which of the following is an irrational number?,√4,√9,√2,3/5,ਹੇਠ ਲਿਖਿਆਂ ਵਿੱਚੋਂ ਕਿਹੜੀ ਇੱਕ ਅਪਰਿਮੇਯ ਸੰਖਿਆ ਹੈ?,√4,√9,√2,3/5,निम्नलिखित में से कौन सी एक अपरिमेय संख्या है?,√4,√9,√2,3/5,2
+MAT-9-002,9,Math,What is the degree of the polynomial 5x³ + 4x² + 7x?,1,2,3,7,ਬਹੁਪਦ 5x³ + 4x² + 7x ਦੀ ਘਾਤ ਕਿੰਨੀ ਹੈ?,1,2,3,7,बहुपद 5x³ + 4x² + 7x की घात कितनी है?,1,2,3,7,2
+MAT-9-003,9,Math,"In which quadrant does the point (-3, 4) lie?",I quadrant,II quadrant,III quadrant,IV quadrant,"ਬਿੰਦੂ (-3, 4) ਕਿਸ ਚੌਥਾਈ ਵਿੱਚ ਸਥਿਤ ਹੈ?",ਪਹਿਲੀ ਚੌਥਾਈ,ਦੂਜੀ ਚੌਥਾਈ,ਤੀਜੀ ਚੌਥਾਈ,ਚੌਥੀ ਚੌਥਾਈ,"बिंदु (-3, 4) किस चतुर्थांश में स्थित है?",प्रथम चतुर्थांश,द्वितीय चतुर्थांश,तृतीय चतुर्थांश,चतुर्थ चतुर्थांश,1
+MAT-9-004,9,Math,The probability of a sure (certain) event is:,0,0.5,1,2,ਇੱਕ ਨਿਸ਼ਚਿਤ ਘਟਨਾ ਦੀ ਸੰਭਾਵਨਾ ਕਿੰਨੀ ਹੁੰਦੀ ਹੈ?,0,0.5,1,2,एक निश्चित घटना की प्रायिकता कितनी होती है?,0,0.5,1,2,2
+MAT-9-005,9,Math,What is the sum of complementary angles?,45°,90°,180°,360°,ਪੂਰਕ ਕੋਣਾਂ ਦਾ ਜੋੜ ਕਿੰਨਾ ਹੁੰਦਾ ਹੈ?,45°,90°,180°,360°,पूरक कोणों का योग कितना होता है?,45°,90°,180°,360°,1
+SCI-9-001,9,Science,Which cell organelle is called the 'Powerhouse of the cell'?,Nucleus,Ribosome,Mitochondria,Golgi apparatus,ਸੈੱਲ ਦਾ 'ਪਾਵਰਹਾਊਸ' ਕਿਸ ਅੰਗ ਨੂੰ ਕਿਹਾ ਜਾਂਦਾ ਹੈ?,ਕੇਂਦਰਕ,ਰਾਈਬੋਸੋਮ,ਮਾਈਟੋਕਾਂਡਰੀਆ,ਗੋਲਜੀ ਬਾਡੀ,कोशिका का 'पावरहाउस' किसे कहा जाता है?,केंद्रक,राइबोसोम,माइटोकॉन्ड्रिया,गॉल्जी उपकरण,2
+SCI-9-002,9,Science,What is the SI unit of force?,Pascal,Joule,Newton,Watt,ਬਲ (Force) ਦੀ SI ਇਕਾਈ ਕੀ ਹੈ?,ਪਾਸਕਲ,ਜੂਲ,ਨਿਊਟਨ,ਵਾਟ,बल (Force) का SI मात्रक क्या है?,पास्कल,जूल,न्यूटन,वाट,2
+SCI-9-003,9,Science,Which of the following is the chemical symbol for Sodium?,So,Sd,Na,S,ਸੋਡੀਅਮ ਦਾ ਰਸਾਇਣਕ ਚਿੰਨ੍ਹ ਕਿਹੜਾ ਹੈ?,So,Sd,Na,S,सोडियम का रासायनिक प्रतीक क्या है?,So,Sd,Na,S,2
+SCI-9-004,9,Science,"According to Newton's First Law, an object tends to keep its state due to:",Momentum,Inertia,Velocity,Pressure,"ਨਿਊਟਨ ਦੇ ਪਹਿਲੇ ਨਿਯਮ ਅਨੁਸਾਰ, ਵਸਤੂ ਆਪਣੀ ਅਵਸਥਾ ਕਿਸ ਗੁਣ ਕਰਕੇ ਬਰਕਰਾਰ ਰੱਖਦੀ ਹੈ?",ਸੰਵੇਗ,ਜੜ੍ਹਤਾ,ਵੇਗ,ਦਬਾਅ,"न्यूटन के प्रथम नियम के अनुसार, कोई वस्तु अपनी अवस्था किस गुण के कारण बनाए रखती है?",संवेग,जड़त्व,वेग,दाब,1
+SCI-9-005,9,Science,"At sea level, pure water boils at:",0°C,50°C,100°C,120°C,ਸਮੁੰਦਰ ਤਲ 'ਤੇ ਸ਼ੁੱਧ ਪਾਣੀ ਕਿੰਨੇ ਤਾਪਮਾਨ 'ਤੇ ਉਬਲਦਾ ਹੈ?,0°C,50°C,100°C,120°C,समुद्र तल पर शुद्ध पानी कितने तापमान पर उबलता है?,0°C,50°C,100°C,120°C,2
+SST-9-001,9,Social Science,In which year did the French Revolution begin?,1776,1789,1857,1917,ਫਰਾਂਸੀਸੀ ਕ੍ਰਾਂਤੀ ਕਿਸ ਸਾਲ ਸ਼ੁਰੂ ਹੋਈ ਸੀ?,1776,1789,1857,1917,फ्रांसीसी क्रांति किस वर्ष शुरू हुई थी?,1776,1789,1857,1917,1
+SST-9-002,9,Social Science,Which Tropic passes almost through the middle of India?,Tropic of Capricorn,Tropic of Cancer,Equator,Arctic Circle,ਕਿਹੜੀ ਰੇਖਾ ਭਾਰਤ ਦੇ ਲਗਭਗ ਵਿਚਕਾਰੋਂ ਲੰਘਦੀ ਹੈ?,ਮਕਰ ਰੇਖਾ,ਕਰਕ ਰੇਖਾ,ਭੂਮੱਧ ਰੇਖਾ,ਆਰਕਟਿਕ ਚੱਕਰ,कौन सी रेखा भारत के लगभग बीच से होकर गुजरती है?,मकर रेखा,कर्क रेखा,भूमध्य रेखा,आर्कटिक वृत्त,1
+SST-9-003,9,Social Science,Which is the longest river flowing entirely in India?,Nile,Amazon,Ganga,Thames,ਭਾਰਤ ਦੀ ਸਭ ਤੋਂ ਲੰਬੀ ਨਦੀ ਕਿਹੜੀ ਹੈ?,ਨੀਲ,ਐਮਾਜ਼ਾਨ,ਗੰਗਾ,ਥੇਮਜ਼,भारत की सबसे लंबी नदी कौन सी है?,नील,अमेज़न,गंगा,टेम्स,2
+SST-9-004,9,Social Science,Democracy is a form of government in which rulers are elected by:,The Army,The King,The People,Foreigners,ਲੋਕਤੰਤਰ ਵਿੱਚ ਸ਼ਾਸਕ ਕਿਸ ਦੁਆਰਾ ਚੁਣੇ ਜਾਂਦੇ ਹਨ?,ਫ਼ੌਜ ਦੁਆਰਾ,ਰਾਜੇ ਦੁਆਰਾ,ਲੋਕਾਂ ਦੁਆਰਾ,ਵਿਦੇਸ਼ੀਆਂ ਦੁਆਰਾ,लोकतंत्र में शासक किसके द्वारा चुने जाते हैं?,सेना द्वारा,राजा द्वारा,जनता द्वारा,विदेशियों द्वारा,2
+SST-9-005,9,Social Science,Green Revolution in India is mainly associated with:,Fisheries,Wheat & Rice,Dairy,Forestry,ਭਾਰਤ ਵਿੱਚ ਹਰੀ ਕ੍ਰਾਂਤੀ ਮੁੱਖ ਤੌਰ 'ਤੇ ਕਿਸ ਨਾਲ ਸੰਬੰਧਿਤ ਹੈ?,ਮੱਛੀ ਪਾਲਣ,ਕਣਕ ਅਤੇ ਝੋਨਾ,ਡੇਅਰੀ,ਜੰਗਲਾਤ,भारत में हरित क्रांति मुख्य रूप से किससे संबंधित है?,मत्स्य पालन,गेहूं और चावल,डेयरी,वानिकी,1
+COM-9-001,9,Computer,Which function in MS Excel calculates the sum of a range?,=TOTAL(),=ADD(),=SUM(),=COUNT(),MS Excel ਵਿੱਚ ਰੇਂਜ ਦਾ ਜੋੜ ਕੱਢਣ ਲਈ ਕਿਹੜਾ ਫੰਕਸ਼ਨ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ?,=TOTAL(),=ADD(),=SUM(),=COUNT(),MS Excel में किसी रेंज का योग निकालने के लिए किस फ़ंक्शन का उपयोग किया जाता है?,=TOTAL(),=ADD(),=SUM(),=COUNT(),2
+COM-9-002,9,Computer,Which of the following is an example of an E-Governance service?,Online video game,DigiLocker,Music player,MS Paint,ਹੇਠ ਲਿਖਿਆਂ ਵਿੱਚੋਂ ਕਿਹੜਾ ਈ-ਗਵਰਨੈਂਸ ਸੇਵਾ ਦਾ ਉਦਾਹਰਨ ਹੈ?,ਆਨਲਾਈਨ ਵੀਡੀਓ ਗੇਮ,DigiLocker,ਮਿਊਜ਼ਿਕ ਪਲੇਅਰ,MS Paint,निम्नलिखित में से कौन सा ई-गवर्नेंस सेवा का उदाहरण है?,ऑनलाइन वीडियो गेम,DigiLocker,म्यूजिक प्लेयर,MS Paint,1
+COM-9-003,9,Computer,Which protocol is used for secure browsing on websites?,FTP,HTTP,HTTPS,SMTP,ਵੈੱਬਸਾਈਟਾਂ 'ਤੇ ਸੁਰੱਖਿਅਤ ਬ੍ਰਾਊਜ਼ਿੰਗ ਲਈ ਕਿਹੜਾ ਪ੍ਰੋਟੋਕੋਲ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ?,FTP,HTTP,HTTPS,SMTP,वेबसाइटों पर सुरक्षित ब्राउज़िंग के लिए किस प्रोटोकॉल का उपयोग किया जाता है?,FTP,HTTP,HTTPS,SMTP,2
+COM-9-004,9,Computer,Which shortcut creates a new workbook in MS Excel?,Ctrl + O,Ctrl + S,Ctrl + N,Ctrl + P,MS Excel ਵਿੱਚ ਨਵੀਂ ਵਰਕਬੁੱਕ ਬਣਾਉਣ ਲਈ ਕਿਹੜੀ ਸ਼ਾਰਟਕੱਟ ਕੀ ਹੈ?,Ctrl + O,Ctrl + S,Ctrl + N,Ctrl + P,MS Excel में नई वर्कबुक बनाने के लिए शॉर्टकट कुंजी क्या है?,Ctrl + O,Ctrl + S,Ctrl + N,Ctrl + P,2
+COM-9-005,9,Computer,What is the intersection of a row and a column in Excel called?,Box,Cell,Sheet,Field,Excel ਵਿੱਚ ਇੱਕ ਰੋਅ ਅਤੇ ਕਾਲਮ ਦੇ ਕਾਟਵੇਂ ਹਿੱਸੇ ਨੂੰ ਕੀ ਕਹਿੰਦੇ ਹਨ?,ਬਾਕਸ,ਸੈੱਲ,ਸ਼ੀਟ,ਫੀਲਡ,Excel में एक पंक्ति और स्तंभ के प्रतिच्छेदन को क्या कहते हैं?,बॉक्स,सेल,शीट,फ़ील्ड,1

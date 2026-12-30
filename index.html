@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="theme-color" content="#1d4ed8">
+  <meta name="description" content="EduSync Hub — Offline-first, multilingual, CWSN-accessible smart education ecosystem for PICTES schools (Classes 6th to 12th).">
+  <title>EduSync Hub — Flexible &amp; Inclusive Smart Education Ecosystem</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="apple-touch-icon" href="./assets/icon.svg">
+  <!-- 100% Self-Contained Offline-First Stylesheets (No CDN Required) -->
+  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/print.css">
+  <!-- Optional Online Indic Parler-TTS Helper (Gradio Client — gracefully ignored offline) -->
+  <script type="module">
+    const descriptions = {
+      pa: "Gurpreet speaks clearly at a moderate pace in a very clear audio recording with no background noise.",
+      hi: "Divya speaks clearly at a moderate pace in a very clear audio recording with no background noise.",
+      en: "Mary speaks clearly at a moderate pace in a very clear audio recording with no background noise."
+    };
+
+    let gradioClientPromise = null;
+    async function loadGradioClient() {
+      if (!gradioClientPromise) {
+        gradioClientPromise = import("https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js")
+          .then((mod) => mod.Client.connect("ai4bharat/indic-parler-tts"))
+          .catch((err) => {
+            gradioClientPromise = null;
+            throw err;
+          });
+      }
+      return gradioClientPromise;
+    }
+
+    // Returns audio URL for playback control (or auto-plays when called directly)
+    window.getIndicParlerAudioUrl = async function (text, lang = "pa") {
+      const client = await loadGradioClient();
+      const result = await client.predict("/predict", [
+        text,
+        descriptions[lang] || descriptions.en
+      ]);
+      const data = result && result.data && result.data[0];
+      if (!data || !data.url) throw new Error("No audio URL returned by Indic Parler-TTS");
+      return data.url;
+    };
+
+    window.speakWithIndicParler = async function (text, lang = "pa") {
+      const audioUrl = await window.getIndicParlerAudioUrl(text, lang);
+      const audio = new Audio(audioUrl);
+      await audio.play();
+      return audio;
+    };
+  </script>
+</head>
+<body>
+
+  <!-- ======================================================================
+       PERSISTENT UDL & CWSN ACCESSIBILITY TOOLBAR
+       ====================================================================== -->
+  <nav class="a11y-toolbar no-print" aria-label="UDL and CWSN Accessibility Controls">
+    <div class="a11y-inner">
+      <div class="a11y-brand">
+        <span class="a11y-chip">UDL &amp; CWSN Inclusive</span>
+        <span>Assistive Toolbar</span>
+      </div>
+      <div class="a11y-controls">
+        <div class="a11y-font-group" role="group" aria-label="Font size scaler">
+          <button type="button" class="a11y-btn" onclick="EduSync.A11Y.adjustFont(-0.1)" title="Decrease text size" aria-label="Decrease font size">A-</button>
+          <span id="a11yScaleReadout" class="a11y-scale-readout" onclick="EduSync.A11Y.resetFont()" title="Click to reset font size" style="cursor:pointer;">100%</span>
+          <button type="button" class="a11y-btn" onclick="EduSync.A11Y.adjustFont(0.1)" title="Increase text size" aria-label="Increase font size">A+</button>
+        </div>
+        <button type="button" id="a11yDyslexiaBtn" class="a11y-btn" onclick="EduSync.A11Y.toggleDyslexia()" aria-pressed="false" title="Toggle dyslexia-friendly font and spacing">
+          Aa Dyslexia Font
+        </button>
+        <button type="button" id="a11yContrastBtn" class="a11y-btn" onclick="EduSync.A11Y.toggleContrast()" aria-pressed="false" title="Toggle black/yellow high contrast mode">
+          🌓 High Contrast
+        </button>
+        <button type="button" id="a11yTtsBtn" class="a11y-btn" onclick="EduSync.A11Y.toggleAutoRead()" aria-pressed="false" title="Toggle global Audio Read-Aloud">
+          🔊 Auto Read-Aloud: OFF
+        </button>
+        <span id="a11ySpeechStatus" class="a11y-status hidden" aria-live="polite"></span>
+        <button type="button" id="a11yPauseSpeechBtn" class="a11y-btn pause-btn hidden" onclick="EduSync.A11Y.togglePause()" title="Pause or Resume Read Aloud">
+          ⏸ Pause
+        </button>
+        <button type="button" id="a11yStopSpeechBtn" class="a11y-btn stop-btn hidden" onclick="EduSync.A11Y.stopSpeaking()" title="Stop reading aloud">
+          ⏹ Stop
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="app-container">
+
+    <!-- ======================================================================
+         APP HEADER
+         ====================================================================== -->
+    <header class="app-header no-print">
+      <div class="brand-row">
+        <img src="./assets/icon.svg" alt="EduSync Hub" class="brand-logo">
+        <div>
+          <h1 class="brand-title">
+            EduSync Hub
+            <span class="badge badge-blue">v3.0 PICTES Edition</span>
+          </h1>
+          <p class="brand-sub">Flexible &amp; Inclusive Smart Education Ecosystem (Classes 6th–12th)</p>
+          <p class="brand-meta">Punjab Information &amp; Communication Technology Education Society (PICTES) · <span id="storageEngineText">Storage: Initializing…</span> · <span id="swStatusText">Offline-Ready App</span></p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div id="netStatusBadge" class="net-badge online" role="status" aria-live="polite">
+          <span class="net-dot"></span>
+          <span id="netStatusText">Online Mode</span>
+        </div>
+        <button type="button" id="headerAuthBtn" class="btn btn-dark btn-sm hidden" onclick="EduSync.AUTH.requestTeacherAction('dashboard')">
+          🔒 Teacher Dashboard
+        </button>
+        <button type="button" id="headerLogoutBtn" class="btn-logout-outline hidden no-print" onclick="EduSync.AUTH.requestTeacherAction('logout')" title="Teacher password required to switch school or logout" aria-label="Switch School / Logout">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span>Switch School / Logout</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         VIEW 0: FIRST-TIME SCHOOL REGISTRATION & SETUP WIZARD (STEP 1 OF 3)
+         ====================================================================== -->
+    <section id="setup-view" class="view-section hidden no-print">
+      <div class="split-stage">
+        <div data-edu-hero="Register your school once to unlock multilingual, offline-first assessments for Classes 6th–12th."></div>
+        <div>
+          <!-- Setup Form Card -->
+          <div id="setupFormCard" class="card clean-card">
+          <div class="setup-hero">
+            <img src="./assets/icon.svg" alt="EduSync Hub Logo">
+            <h2 id="setupHeading">🏫 Welcome! Register Your School</h2>
+            <p id="setupSub">Complete this quick one-time setup to tag student assessments to your school and create your School Admin login.</p>
+          </div>
+
+          <div id="setupError" class="alert-box warn hidden" role="alert"></div>
+
+          <form id="setupWizardForm" onsubmit="EduSync.AUTH.handleSetupSubmit(event)" class="form-grid">
+            <div class="field">
+              <label for="suSchoolName">School Name *</label>
+              <input type="text" id="suSchoolName" placeholder="e.g., Govt High School Sahri" required>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="suSchoolCode">School Code / UDISE Code *</label>
+                <input type="text" id="suSchoolCode" placeholder="e.g., 03050101234 or GHS-01" required style="text-transform:uppercase;">
+                <span class="field-hint">Unique ID used to isolate your school's student records.</span>
+              </div>
+              <div class="field">
+                <label for="suHeadName">School Quiz Admin Name *</label>
+                <input type="text" id="suHeadName" placeholder="e.g., Sukhwinder Singh" required>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="suDistrict">District (Optional)</label>
+                <input type="text" id="suDistrict" placeholder="e.g., Hoshiarpur">
+              </div>
+              <div class="field">
+                <label for="suBlock">Block (Optional)</label>
+                <input type="text" id="suBlock" placeholder="e.g., Hoshiarpur-I">
+              </div>
+            </div>
+
+            <hr class="divider" style="margin:6px 0;">
+
+            <div class="field">
+              <label for="suUsername">Create Username *</label>
+              <input type="text" id="suUsername" placeholder="e.g., ghs.sahri (min 4 chars, no spaces)" minlength="4" required autocomplete="username">
+              <span class="field-hint">No spaces allowed. Must be unique across schools.</span>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="suPassword">Create Password *</label>
+                <div class="pwd-wrap">
+                  <input type="password" id="suPassword" placeholder="Minimum 6 characters" minlength="6" required autocomplete="new-password">
+                  <button type="button" class="pwd-toggle" onclick="EduSync.AUTH.togglePwdVisibility('suPassword', this)" aria-label="Show password">👁 Show</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="suConfirmPassword">Confirm Password *</label>
+                <div class="pwd-wrap">
+                  <input type="password" id="suConfirmPassword" placeholder="Re-enter password" minlength="6" required autocomplete="new-password">
+                  <button type="button" class="pwd-toggle" onclick="EduSync.AUTH.togglePwdVisibility('suConfirmPassword', this)" aria-label="Show password">👁 Show</button>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block mt-2">
+              ✅ Complete School Registration &amp; Create Account
+            </button>
+          </form>
+
+          <div class="flex justify-between items-center flex-wrap gap-2 mt-4" style="border-top:1px solid var(--border-light);padding-top:12px;">
+            <button type="button" id="setupCancelBtn" class="btn btn-sm btn-secondary hidden" onclick="EduSync.AUTH.goToStep2SignIn()">
+              ← Cancel
+            </button>
+            <span class="text-xs text-muted">Step 1 of 3 · One-time setup</span>
+            <button type="button" id="setupAlreadyRegLink" class="link-btn text-xs" onclick="EduSync.AUTH.goToStep2SignIn()">
+              Already registered? Sign In →
+            </button>
+          </div>
+        </div>
+
+        <!-- Post-Registration Confirmation Card -->
+        <div id="setupConfirmCard" class="card clean-card hidden">
+          <div class="confirm-hero">
+            <div class="confirm-icon">✓</div>
+            <h2 style="margin:0 0 6px;color:var(--emerald-text);">School Registered Successfully!</h2>
+            <p class="text-sm text-muted" style="margin:0;">Proceed to Step 2 to sign in with your new School Quiz Admin credentials.</p>
+          </div>
+
+          <div class="info-grid" style="grid-template-columns:repeat(2,1fr);">
+            <div class="info-cell"><span>School Name</span><strong id="scSchoolName">—</strong></div>
+            <div class="info-cell"><span>School / UDISE Code</span><strong id="scSchoolCode" class="mono">—</strong></div>
+            <div class="info-cell"><span>District / Block</span><strong id="scDistrict">—</strong></div>
+            <div class="info-cell"><span>School Quiz Admin</span><strong id="scHeadName">—</strong></div>
+          </div>
+
+          <div class="alert-box info">
+            <strong>🔐 Username:</strong> <span id="scUsername" class="mono" style="font-size:1rem;">—</span><br>
+            <span class="text-xs">Please note down your password — it is saved securely as a salted SHA-256 hash.</span>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-lg btn-block" onclick="EduSync.AUTH.goToStep2SignIn(true)">
+            Continue to Step 2: Sign In →
+          </button>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         STEP 2: SCHOOL QUIZ ADMIN — SIGN IN (ONLY VISIBLE BEFORE LOGIN)
+         ====================================================================== -->
+    <section id="signin-view" class="view-section hidden no-print">
+      <div class="split-stage">
+        <div data-edu-hero="Sign in as School Quiz Admin to launch quizzes, monitor progress, and print official report cards."></div>
+        <div>
+          <!-- Sign In Card -->
+          <div id="signinFormCard" class="card clean-card">
+          <div class="text-center" style="margin-bottom:20px;">
+            <span class="step-pill">Step 2 of 3 · Sign In</span>
+            <h2 style="margin:0 0 6px;font-size:1.45rem;">🏫 School Quiz Admin</h2>
+            <p class="text-sm text-muted" style="margin:0;">Sign in to unlock Student Quiz &amp; your school dashboard</p>
+          </div>
+
+          <div id="frontLoginSuccess" class="alert-box success hidden" style="padding:9px 12px;margin-bottom:12px;font-size:0.82rem;"></div>
+          <div id="frontLoginError" class="alert-box warn hidden" style="padding:9px 12px;margin-bottom:12px;font-size:0.82rem;"></div>
+
+          <form onsubmit="EduSync.AUTH.handleFrontLoginSubmit(event)" class="form-grid" style="gap:14px;">
+            <div class="field">
+              <label for="fLoginUserId">Username</label>
+              <input type="text" id="fLoginUserId" placeholder="Enter your username or ID" required autocomplete="username">
+            </div>
+            <div class="field">
+              <label for="fLoginPassword">Password</label>
+              <div class="pwd-wrap">
+                <input type="password" id="fLoginPassword" placeholder="Enter your password" required autocomplete="current-password">
+                <button type="button" class="pwd-toggle" onclick="EduSync.AUTH.togglePwdVisibility('fLoginPassword', this)">Show</button>
+              </div>
+              <div style="text-align:right;margin-top:6px;">
+                <button type="button" class="link-btn text-xs" onclick="EduSync.AUTH.openForgotPassword()">Forgot password?</button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top:2px;">
+              Sign In →
+            </button>
+          </form>
+
+          <div class="clean-divider-links">
+            <span>New school? <button type="button" class="link-btn" onclick="EduSync.AUTH.openSetupWizard(true)">Register school</button></span>
+          </div>
+        </div>
+
+        <!-- Compact Offline Reset Password Card (Stays Inside Step 2) -->
+        <div id="signinResetCard" class="card clean-card hidden">
+          <div class="text-center" style="margin-bottom:18px;">
+            <span class="step-pill">Step 2 of 3 · Reset Password</span>
+            <h2 style="margin:0 0 6px;font-size:1.35rem;">🔐 Reset Password</h2>
+            <p class="text-xs text-muted" style="margin:0;">Verify your identity offline using your Username &amp; School / UDISE Code</p>
+          </div>
+
+          <div id="fpError" class="alert-box warn hidden" role="alert" style="padding:9px 12px;margin-bottom:12px;font-size:0.82rem;"></div>
+
+          <form id="forgotPwdForm" onsubmit="EduSync.AUTH.handleForgotPasswordSubmit(event)" class="form-grid" style="gap:12px;">
+            <div class="field">
+              <label for="fpUsername">Username *</label>
+              <input type="text" id="fpUsername" placeholder="Enter your registered username" required autocomplete="username">
+            </div>
+            <div class="field">
+              <label for="fpSchoolCode">Registered School Code / UDISE Code *</label>
+              <input type="text" id="fpSchoolCode" placeholder="e.g., 03050101234" required style="text-transform:uppercase;">
+            </div>
+            <div class="field">
+              <label for="fpNewPwd">New Password (min 6 characters) *</label>
+              <div class="pwd-wrap">
+                <input type="password" id="fpNewPwd" placeholder="Enter new password" minlength="6" required autocomplete="new-password">
+                <button type="button" class="pwd-toggle" onclick="EduSync.AUTH.togglePwdVisibility('fpNewPwd', this)">Show</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="fpConfirmPwd">Confirm New Password *</label>
+              <div class="pwd-wrap">
+                <input type="password" id="fpConfirmPwd" placeholder="Re-enter new password" minlength="6" required autocomplete="new-password">
+                <button type="button" class="pwd-toggle" onclick="EduSync.AUTH.togglePwdVisibility('fpConfirmPwd', this)">Show</button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top:4px;">
+              Reset Password
+            </button>
+          </form>
+
+          <div class="clean-divider-links">
+            <button type="button" class="link-btn" onclick="EduSync.AUTH.closeForgotPassword()">← Back to Sign In</button>
+          </div>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         STEP 3: STUDENT QUIZ (ONLY VISIBLE AFTER VALID SIGN IN)
+         ====================================================================== -->
+    <section id="home-view" class="view-section hidden">
+      <div class="split-stage">
+        <div data-edu-hero="Ready to learn? Enter your name, pick your medium, and enjoy your personalized 35-mark assessment."></div>
+        <div id="regCard" class="card clean-card">
+          <div class="text-center" style="margin-bottom:20px;">
+            <span class="step-pill">Step 3 of 3 · Student Quiz</span>
+            <h2 style="margin:0 0 4px;font-size:1.45rem;">🎓 Start Student Assessment</h2>
+            <p class="text-sm text-muted" style="margin:0;">35 Marks · 7 Subjects · Randomized Paper &amp; Options</p>
+          </div>
+
+          <div class="form-grid" style="gap:14px;">
+            <div class="field">
+              <label for="regName">Student Name</label>
+              <input type="text" id="regName" placeholder="Enter student full name" autocomplete="name">
+            </div>
+
+            <div class="grid-3" style="gap:10px;">
+              <div class="field">
+                <label for="regClass">Class</label>
+                <select id="regClass">
+                  <option value="6th">6th</option>
+                  <option value="7th">7th</option>
+                  <option value="8th">8th</option>
+                  <option value="9th">9th</option>
+                  <option value="10th" selected>10th</option>
+                  <option value="11th">11th</option>
+                  <option value="12th">12th</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="regSection">Section</label>
+                <select id="regSection">
+                  <option value="A">A</option>
+                  <option value="B">B</option>
+                  <option value="C">C</option>
+                  <option value="D">D</option>
+                  <option value="E">E</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="regRoll">Roll No.</label>
+                <input type="text" id="regRoll" placeholder="e.g., 14">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="regSchoolSelect">School</label>
+              <select id="regSchoolSelect"></select>
+              <span id="regSchoolLockNote" class="school-lock-note hidden">🔒 Locked to your signed-in school</span>
+            </div>
+
+            <div class="field">
+              <div class="med-label-row">
+                <label>Choose Your Medium of Instruction <span class="med-req-star">*</span></label>
+                <span class="med-req-caption">Required before starting</span>
+              </div>
+              <div id="medCardsGrid" class="med-cards-grid" role="radiogroup" aria-label="Choose Your Medium of Instruction" aria-required="true">
+                <label class="med-opt-card" data-med="en">
+                  <input type="radio" name="regMedium" value="en">
+                  <span class="med-check-badge">✓ Selected</span>
+                  <span class="med-opt-icon">Aa</span>
+                  <strong class="med-opt-title">English</strong>
+                  <span class="med-opt-sub">English Medium</span>
+                </label>
+                <label class="med-opt-card" data-med="pa">
+                  <input type="radio" name="regMedium" value="pa">
+                  <span class="med-check-badge">✓ Selected</span>
+                  <span class="med-opt-icon">ਅ</span>
+                  <strong class="med-opt-title">ਪੰਜਾਬੀ</strong>
+                  <span class="med-opt-sub">ਪੰਜਾਬੀ ਮਾਧਿਅਮ</span>
+                </label>
+                <label class="med-opt-card" data-med="hi">
+                  <input type="radio" name="regMedium" value="hi">
+                  <span class="med-check-badge">✓ Selected</span>
+                  <span class="med-opt-icon">अ</span>
+                  <strong class="med-opt-title">हिन्दी</strong>
+                  <span class="med-opt-sub">हिन्दी माध्यम</span>
+                </label>
+              </div>
+              <p id="medErrorMsg" class="med-error-msg hidden" role="alert">
+                ⚠️ Please choose your Medium of Instruction (English, ਪੰਜਾਬੀ, or हिन्दी) to start the quiz.
+              </p>
+            </div>
+
+            <div class="clean-checks">
+              <label for="regCwsn">
+                <input type="checkbox" id="regCwsn">
+                <span>CWSN (+15 min &amp; Audio)</span>
+              </label>
+            </div>
+
+            <div style="margin-top:4px;">
+              <button type="button" id="startQuizBtn" class="btn btn-primary btn-lg btn-block btn-start-locked" onclick="EduSync.QUIZ.startQuiz(false)" aria-disabled="true">
+                Start Assessment →
+              </button>
+              <div class="clean-divider-links">
+                <button type="button" class="link-btn" onclick="EduSync.QUIZ.autoFillDemo()">⚡ Try quick demo quiz</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 2: LIVE QUIZ ENGINE (ONE-BY-ONE SINGLE-QUESTION VIEW)
+         ====================================================================== -->
+    <section id="quiz-view" class="view-section hidden">
+      <div class="quiz-single-wrap">
+        <div class="quiz-sticky-bar">
+          <div class="quiz-bar-top">
+            <div class="quiz-student-meta">
+              <div>
+                <strong id="quizStudentName">Student</strong>
+                <span id="quizCwsnBadge" class="badge badge-purple hidden" style="margin-left:6px;">CWSN Mode (+15 min)</span>
+                <span id="quizSeedBadge" class="badge badge-emerald" style="margin-left:6px;">🔐 Unique Paper</span>
+                <span id="quizLockdownBadge" class="badge badge-emerald" style="margin-left:6px;">🛡 Lockdown Active (0/3)</span>
+              </div>
+              <div id="quizStudentSub" class="text-xs" style="color:#cbd5e1;"></div>
+            </div>
+            <div class="quiz-bar-right">
+              <span id="quizProgressText" class="progress-pill">Answered: 0/35</span>
+              <div id="quizTimer" class="timer-box" aria-live="off">⏱️ 30:00</div>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="EduSync.QUIZ.confirmQuitQuiz()" title="Exit Quiz">Exit</button>
+            </div>
+          </div>
+          <div class="progress-track"><div id="quizProgressFill" class="progress-fill"></div></div>
+        </div>
+
+        <!-- 2-Column Responsive Layout: Left (Active Question) | Right (Jump to Question Sidebar) -->
+        <div class="quiz-two-col">
+          <!-- LEFT COLUMN: Subject Header + Single Question Card + Prev/Next Bar -->
+          <div>
+            <div class="quiz-meta-badges">
+              <span id="quizSubjectProgressBadge" class="quiz-subj-banner">Subject 1 of 7: English</span>
+              <span id="quizQuestionProgressText" class="badge badge-slate" style="font-size:0.8rem;padding:5px 12px;">Question 1 of 35</span>
+            </div>
+
+            <div id="questionsList"></div>
+
+            <div class="card quiz-nav-card">
+              <div class="quiz-prev-next-row">
+                <button type="button" id="qPrevBtn" class="btn btn-secondary" onclick="EduSync.QUIZ.prevQuestion()" disabled>
+                  ← Previous
+                </button>
+                <span id="quizNavCounter" class="quiz-nav-counter">Q 1 / 35</span>
+                <button type="button" id="qNextBtn" class="btn btn-primary" onclick="EduSync.QUIZ.nextQuestion()">
+                  Next →
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: Sticky "Jump to Question" Panel (Collapsible Drawer on Mobile!) -->
+          <aside class="qnav-sidebar" id="qnavSidebar" aria-label="Jump to Question Navigator">
+            <button type="button" class="qnav-toggle-btn" id="qnavToggleBtn" onclick="EduSync.QUIZ.toggleNavDrawer()" aria-expanded="true" aria-controls="qnavBody">
+              <span>Jump to Question</span>
+              <span class="qnav-toggle-meta">
+                <span id="qnavToggleCount" class="qnav-mini-count">0/35</span>
+                <span class="qnav-caret" aria-hidden="true">▾</span>
+              </span>
+            </button>
+            <div id="qnavBody" class="qnav-body">
+              <div class="qnav-legend">
+                <span><i style="background:var(--primary);border:1px solid #1e1b4b;"></i>Current</span>
+                <span><i style="background:var(--emerald);"></i>Answered</span>
+                <span><i style="background:var(--bg-muted);border:1px solid var(--border);"></i>Unanswered</span>
+              </div>
+              <div id="qNavGrid" class="qnav-subject-rows"></div>
+              <div id="qNavSummaryPill" class="qnav-summary-pill">0 / 35 Answered</div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Quick Subject Jump Pills -->
+        <div id="subjectFilterPills" class="pills-bar mt-3" role="group" aria-label="Jump to subject"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 2B: STUDENT QUIZ SUBMITTED CONFIRMATION (NO SCORES SHOWN!)
+         ====================================================================== -->
+    <section id="submitted-view" class="view-section hidden no-print">
+      <div class="step-card-wrap">
+        <div class="card clean-card text-center">
+          <div class="confirm-hero" style="padding-bottom:10px;">
+            <div class="confirm-icon">✓</div>
+            <h2 style="margin:0 0 8px;color:var(--emerald-text);font-size:1.5rem;">Quiz Submitted Successfully!</h2>
+            <p class="text-sm text-muted" style="margin:0;line-height:1.55;">
+              Your quiz has been submitted successfully. Your teacher will review your result and share your report card.
+            </p>
+          </div>
+
+          <div class="info-grid" style="grid-template-columns:repeat(2,1fr);text-align:left;margin:16px 0 20px;">
+            <div class="info-cell"><span>Student Name</span><strong id="subName">—</strong></div>
+            <div class="info-cell"><span>Class / Section</span><strong id="subClassSection">—</strong></div>
+            <div class="info-cell"><span>Roll No.</span><strong id="subRoll">—</strong></div>
+            <div class="info-cell"><span>Submitted At</span><strong id="subDateTime" style="font-size:0.82rem;">—</strong></div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-lg btn-block" onclick="EduSync.QUIZ.startNextStudent()">
+            Start Next Student Quiz →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 3: RESULTS & OFFICIAL REPORT CARD (TEACHER / ADMIN ONLY)
+         ====================================================================== -->
+    <section id="result-view" class="view-section hidden">
+      <div class="card" id="printable-report">
+        <div class="report-header">
+          <div class="report-header-flex">
+            <img src="./assets/icon.svg" alt="School Logo" style="width:50px;height:50px;border-radius:10px;">
+            <div>
+              <h2 id="repSchoolTitle" class="report-title">School Name</h2>
+              <p class="report-subtitle">EduSync Hub — Holistic Competency &amp; Formative Report Card</p>
+              <p id="repSchoolCode" class="report-meta-line">School Code · Punjab Information &amp; Communication Technology Education Society (PICTES)</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-cell"><span>Student Name</span><strong id="repName">—</strong></div>
+          <div class="info-cell"><span>Class &amp; Roll No.</span><strong id="repClassRoll">—</strong></div>
+          <div class="info-cell"><span>Medium of Instruction</span><strong id="repMedium">—</strong></div>
+          <div class="info-cell"><span>CWSN Status</span><strong id="repCwsn">—</strong></div>
+          <div class="info-cell"><span>Assessment Date/Time</span><strong id="repDate">—</strong></div>
+          <div class="info-cell"><span>Time Taken</span><strong id="repTimeTaken">—</strong></div>
+          <div class="info-cell"><span>Total Questions</span><strong id="repTotalQs">35 (Shuffled Unique Set)</strong></div>
+          <div class="info-cell"><span>Attempt Seed (Audit)</span><strong id="repAttemptSeed" class="mono" style="font-size:0.75rem;word-break:break-all;">—</strong></div>
+          <div class="info-cell"><span>Exam Integrity</span><strong id="repIntegrity">Clean (0 Tab Switches)</strong></div>
+        </div>
+
+        <div class="score-banner">
+          <div id="repScoreBox" class="score-box blue">
+            <span class="lbl">Total Score</span>
+            <span id="repScoreVal" class="big">0 / 35</span>
+          </div>
+          <div class="score-box blue">
+            <span class="lbl">Percentage</span>
+            <span id="repPctVal" class="big">0%</span>
+          </div>
+          <div id="repGradeBox" class="score-box blue">
+            <span class="lbl">Competency Grade</span>
+            <span id="repGradeVal" class="big" style="font-size:1.15rem;padding-top:6px;">—</span>
+          </div>
+        </div>
+
+        <h3 style="margin:0 0 10px;font-size:1rem;">📊 Subject-Wise Breakdown (Out of 5 Marks Each)</h3>
+        <div id="repSubjectBreakdown" class="subject-scores-grid"></div>
+
+        <div id="repRemedialBox" class="alert-box info"></div>
+
+        <!-- Exact Question Paper Audit (selected_question_ids) -->
+        <details id="repPaperAudit" class="sub-card mb-3 hidden" style="font-size:0.78rem;">
+          <summary style="cursor:pointer;font-weight:700;">🔐 View Exact Question Paper IDs Assigned to This Student (<span id="repOrderMode">Shuffled A–D</span>)</summary>
+          <p id="repSelectedQIds" class="mono text-xs text-muted" style="margin:8px 0 0;word-break:break-word;line-height:1.55;"></p>
+        </details>
+
+        <!-- Item-Level Answer Review -->
+        <div id="review-section" class="mt-4">
+          <hr class="divider">
+          <div class="flex justify-between items-center flex-wrap gap-2 mb-3">
+            <h3 style="margin:0;font-size:1rem;">📖 Item-Level Answer Review</h3>
+            <div id="reviewFilterPills" class="pills-bar no-print" style="margin:0;"></div>
+          </div>
+          <div id="repReviewList" class="review-list"></div>
+        </div>
+
+        <div class="print-signatures">
+          <div>______________________________<br>Class / Subject Teacher Signature</div>
+          <div>______________________________<br>Principal / Headmaster Signature</div>
+        </div>
+      </div>
+
+      <div class="card no-print">
+        <div class="flex justify-between items-center flex-wrap gap-3">
+          <label class="flex items-center gap-2 text-sm" style="cursor:pointer;">
+            <input type="checkbox" id="printIncludeReview">
+            <span>Include item-level answer review in printed PDF</span>
+          </label>
+          <div class="flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-emerald" onclick="EduSync.QUIZ.printReportCard()">
+              🖨️ Print / Save PDF Report Card
+            </button>
+            <button type="button" id="repBackBtn" class="btn btn-primary" onclick="EduSync.QUIZ.backFromReport()">
+              Start Next Student Quiz
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 4: SCHOOL-LEVEL TEACHER DASHBOARD
+         ====================================================================== -->
+    <section id="teacher-view" class="view-section hidden no-print">
+      <div class="card">
+        <div class="portal-topbar">
+          <div>
+            <h2 id="teacherSchoolHeading" style="margin:0;">🏫 Teacher Portal</h2>
+            <p id="teacherMetaLine" class="text-xs text-muted" style="margin:2px 0 0;"></p>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-sm btn-outline" onclick="EduSync.APP.showView('home-view')">← Student Quiz</button>
+            <button type="button" class="btn btn-sm btn-emerald" onclick="EduSync.TEACHER.exportXLSX()">📥 Export Excel (.xlsx)</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="EduSync.TEACHER.exportCSV()">📄 Export CSV</button>
+            <button type="button" class="btn btn-sm btn-dark" onclick="EduSync.TEACHER.printClassSummary()">🖨️ Print Class PDF</button>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="EduSync.TEACHER.logout()">Logout</button>
+          </div>
+        </div>
+
+        <!-- Analytics Summary Cards -->
+        <div class="grid-4 mb-4">
+          <div class="stat-card">
+            <span class="stat-label">Total Students Tested</span>
+            <span id="tStatTotal" class="stat-value">0</span>
+            <span class="stat-sub">Filtered results</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Average Score</span>
+            <span id="tStatAvg" class="stat-value" style="color:var(--emerald);">0 / 35</span>
+            <span id="tStatAvgSub" class="stat-sub">—</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Highest Score</span>
+            <span id="tStatHigh" class="stat-value" style="color:var(--purple);">0 / 35</span>
+            <span class="stat-sub">Best attempt</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">CWSN vs. General</span>
+            <span id="tStatCwsn" class="stat-value" style="color:var(--amber);">0 / 0</span>
+            <span id="tStatCwsnSub" class="stat-sub">Inclusive split</span>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filter-bar">
+          <div class="field">
+            <label for="tFilterClass">Class</label>
+            <select id="tFilterClass" onchange="EduSync.TEACHER.applyFilters()">
+              <option value="ALL">All Classes</option>
+              <option value="6th">6th</option><option value="7th">7th</option><option value="8th">8th</option>
+              <option value="9th">9th</option><option value="10th">10th</option><option value="11th">11th</option><option value="12th">12th</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tFilterSection">Section</label>
+            <select id="tFilterSection" onchange="EduSync.TEACHER.applyFilters()">
+              <option value="ALL">All Sections</option>
+              <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tFilterDate">Date</label>
+            <input type="date" id="tFilterDate" onchange="EduSync.TEACHER.applyFilters()">
+          </div>
+          <div class="field">
+            <label for="tFilterSubject">Weak Subject (≤2/5)</label>
+            <select id="tFilterSubject" onchange="EduSync.TEACHER.applyFilters()">
+              <option value="ALL">All Students</option>
+              <option value="English">English ≤2/5</option>
+              <option value="Punjabi">Punjabi ≤2/5</option>
+              <option value="Hindi">Hindi ≤2/5</option>
+              <option value="Mathematics">Mathematics ≤2/5</option>
+              <option value="Science">Science ≤2/5</option>
+              <option value="Social Science">Social Science ≤2/5</option>
+              <option value="Computer Science">Computer Science ≤2/5</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tFilterCwsn">Mode / Search</label>
+            <div class="flex gap-2">
+              <select id="tFilterCwsn" onchange="EduSync.TEACHER.applyFilters()" style="width:44%;">
+                <option value="ALL">All</option>
+                <option value="CWSN">CWSN</option>
+                <option value="GENERAL">Gen</option>
+              </select>
+              <input type="search" id="tFilterSearch" placeholder="Name/Roll" oninput="EduSync.TEACHER.applyFilters()" style="width:56%;">
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-between items-center flex-wrap gap-2 mb-3">
+          <span id="tFilterNote" class="text-xs text-muted"></span>
+          <button type="button" class="btn btn-sm btn-secondary" onclick="EduSync.TEACHER.resetFilters()">Clear Filters</button>
+        </div>
+
+        <!-- Subject Averages Visual Bar Chart -->
+        <div class="sub-card mb-4">
+          <h3 style="margin:0 0 10px;font-size:0.95rem;">📊 Subject-Wise Class Average (Out of 5)</h3>
+          <div id="tSubjectChart" class="chart-bars"></div>
+        </div>
+
+        <!-- Question Bank Manager Summary (Classes 6–10 Bundled CSV + Custom Uploads) -->
+        <div class="sub-card mb-4" id="tQuestionBankPanel">
+          <div class="flex justify-between items-center flex-wrap gap-2 mb-2">
+            <div>
+              <h3 style="margin:0;font-size:0.95rem;">📚 Question Bank Manager</h3>
+              <p id="tQbSummaryLine" class="text-xs text-muted" style="margin:2px 0 0;">Loading question bank statistics…</p>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <button type="button" class="btn btn-sm btn-secondary" onclick="EduSync.IO.downloadTemplateCSV()">⬇ CSV Template</button>
+              <label class="btn btn-sm btn-primary" style="cursor:pointer;margin:0;">
+                📤 Upload UTF-8 CSV
+                <input type="file" id="tQbFileInput" accept=".csv,.xlsx,.json" class="hidden" onchange="EduSync.TEACHER.handleQuestionUpload(this)">
+              </label>
+            </div>
+          </div>
+          <div id="tQbClassBadges" class="flex flex-wrap gap-2 mt-2"></div>
+          <div id="tQbSubjectBadges" class="flex flex-wrap gap-2 mt-2"></div>
+          <div id="tQbUploadStatus" class="mt-2"></div>
+        </div>
+
+        <!-- Records Table -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Student</th><th>Class / Roll</th><th>Med</th><th>Score</th>
+                <th>Grade</th><th>Remedial (≤2/5)</th><th>Integrity</th><th>Time</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tRecordsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 5: ADMIN CONSOLE
+         ====================================================================== -->
+    <section id="admin-view" class="view-section hidden no-print">
+      <div class="card">
+        <div class="portal-topbar">
+          <div>
+            <h2 style="margin:0;">🛠️ Administrator Console — EduSync Hub</h2>
+            <p class="text-xs text-muted" style="margin:2px 0 0;">Manage Question Bank (Bulk CSV/XLSX/JSON), Multi-School Accounts, Teachers &amp; Cloud Sync</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline" onclick="EduSync.APP.showView('home-view')">← Student Portal</button>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="EduSync.ADMIN.logout()">Sign Out</button>
+          </div>
+        </div>
+
+        <div class="portal-tabs">
+          <button type="button" class="pill admin-tab-btn active" data-tab="overview" onclick="EduSync.ADMIN.switchTab('overview')">📊 Overview</button>
+          <button type="button" class="pill admin-tab-btn" data-tab="questions" onclick="EduSync.ADMIN.switchTab('questions')">📚 Question Bank</button>
+          <button type="button" class="pill admin-tab-btn" data-tab="schools" onclick="EduSync.ADMIN.switchTab('schools')">🏫 Schools &amp; Teachers</button>
+          <button type="button" class="pill admin-tab-btn" data-tab="records" onclick="EduSync.ADMIN.switchTab('records')">🎓 All Student Records</button>
+          <button type="button" class="pill admin-tab-btn" data-tab="sync" onclick="EduSync.ADMIN.switchTab('sync')">☁️ Cloud Sync &amp; Data</button>
+        </div>
+
+        <!-- ADMIN PANE: OVERVIEW -->
+        <div id="admin-pane-overview" class="admin-tab-pane">
+          <div class="grid-4 mb-4">
+            <div class="stat-card"><span class="stat-label">Registered Schools</span><span id="aStatSchools" class="stat-value">0</span></div>
+            <div class="stat-card"><span class="stat-label">Teacher Accounts</span><span id="aStatTeachers" class="stat-value" style="color:var(--purple);">0</span></div>
+            <div class="stat-card"><span class="stat-label">Questions in Bank</span><span id="aStatQuestions" class="stat-value" style="color:var(--emerald);">0</span></div>
+            <div class="stat-card"><span class="stat-label">Total Quiz Attempts</span><span id="aStatRecords" class="stat-value" style="color:var(--amber);">0</span><span id="aStatSyncNote" class="stat-sub"></span></div>
+          </div>
+          <h3 style="margin:0 0 8px;font-size:0.95rem;">📋 Question Bank Coverage Matrix (Class × Subject — Green = 5+ Ready)</h3>
+          <div class="table-wrap"><table id="adminCoverageTable" class="data-table"></table></div>
+        </div>
+
+        <!-- ADMIN PANE: QUESTION BANK -->
+        <div id="admin-pane-questions" class="admin-tab-pane hidden">
+          <div class="flex justify-between items-center flex-wrap gap-2 mb-3">
+            <div class="flex gap-2 flex-wrap">
+              <button type="button" class="btn btn-primary btn-sm" onclick="EduSync.ADMIN.openQuestionModal(null)">➕ Add Question</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="EduSync.IO.downloadTemplateCSV()">⬇ CSV Template</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="EduSync.IO.downloadTemplateJSON()">⬇ JSON Template</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="EduSync.ADMIN.exportAllQuestionsJSON()">📤 Backup JSON</button>
+            </div>
+            <span id="aqCountNote" class="text-xs text-muted"></span>
+          </div>
+
+          <div id="bulkDropzone" class="dropzone mb-3">
+            <strong>📤 Bulk Upload Questions (CSV, Excel .xlsx, or JSON)</strong>
+            <p class="text-xs text-muted" style="margin:4px 0 0;">Click to select a file or drag &amp; drop here. UTF-8 Punjabi (Gurmukhi) &amp; Hindi (Devanagari) fully supported.</p>
+            <input type="file" id="bulkFileInput" accept=".csv,.xlsx,.json" class="hidden">
+          </div>
+          <div id="bulkUploadStatus" class="mb-3"></div>
+
+          <div class="filter-bar cols-3">
+            <div class="field">
+              <label for="aqFilterClass">Class</label>
+              <select id="aqFilterClass" onchange="EduSync.ADMIN.renderQuestions()">
+                <option value="ALL">All Classes</option>
+                <option value="6th">6th</option><option value="7th">7th</option><option value="8th">8th</option>
+                <option value="9th">9th</option><option value="10th">10th</option><option value="11th">11th</option><option value="12th">12th</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="aqFilterSubject">Subject</label>
+              <select id="aqFilterSubject" onchange="EduSync.ADMIN.renderQuestions()">
+                <option value="ALL">All Subjects</option>
+                <option value="English">English</option><option value="Punjabi">Punjabi</option><option value="Hindi">Hindi</option>
+                <option value="Mathematics">Mathematics</option><option value="Science">Science</option>
+                <option value="Social Science">Social Science</option><option value="Computer Science">Computer Science</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="aqFilterSearch">Search Keyword</label>
+              <input type="search" id="aqFilterSearch" placeholder="Search question text…" oninput="EduSync.ADMIN.renderQuestions()">
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Class / ID</th><th>Subject</th><th>Question Preview</th><th>Languages</th><th>Ans</th><th>Actions</th></tr></thead>
+              <tbody id="aqTbody"></tbody>
+            </table>
+          </div>
+          <div id="aqPager" class="flex items-center justify-between gap-2 mt-3" style="justify-content:center;"></div>
+        </div>
+
+        <!-- ADMIN PANE: SCHOOLS & TEACHERS -->
+        <div id="admin-pane-schools" class="admin-tab-pane hidden">
+          <div class="grid-2">
+            <!-- School Manager -->
+            <div class="sub-card">
+              <h3 style="margin:0 0 10px;">🏫 Add / Edit School</h3>
+              <form id="schoolForm" onsubmit="EduSync.ADMIN.saveSchoolForm(event)" class="form-grid">
+                <div class="grid-2">
+                  <div class="field"><label for="smCode">School Code *</label><input type="text" id="smCode" placeholder="e.g., GSSS-JAL-03" required></div>
+                  <div class="field"><label for="smDistrict">District</label><input type="text" id="smDistrict" placeholder="e.g., Hoshiarpur"></div>
+                </div>
+                <div class="field"><label for="smName">School Name *</label><input type="text" id="smName" placeholder="e.g., Govt Sr. Sec. School..." required></div>
+                <div class="field"><label for="smBlock">Block</label><input type="text" id="smBlock" placeholder="e.g., Block-I"></div>
+                <button type="submit" class="btn btn-primary btn-sm">💾 Save School</button>
+              </form>
+              <div class="table-wrap mt-3">
+                <table class="data-table" style="min-width:420px;">
+                  <thead><tr><th>Code</th><th>Name</th><th>District</th><th>Block</th><th>Actions</th></tr></thead>
+                  <tbody id="adminSchoolsTbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Teacher Manager -->
+            <div class="sub-card">
+              <h3 style="margin:0 0 10px;">👩‍🏫 Add / Edit Teacher Account</h3>
+              <form id="teacherForm" onsubmit="EduSync.ADMIN.saveTeacherForm(event)" class="form-grid">
+                <div class="grid-2">
+                  <div class="field"><label for="tmUserId">Login User ID *</label><input type="text" id="tmUserId" placeholder="e.g., teacher.jal" required></div>
+                  <div class="field"><label for="tmPassword">Password *</label><input type="text" id="tmPassword" placeholder="Assign password" required></div>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label for="tmName">Teacher Full Name *</label><input type="text" id="tmName" placeholder="e.g., Kuldeep Singh" required></div>
+                  <div class="field"><label for="tmDesignation">Designation</label><input type="text" id="tmDesignation" placeholder="e.g., Science Master"></div>
+                </div>
+                <div class="field"><label for="tmSchool">Assigned School *</label><select id="tmSchool" required></select></div>
+                <button type="submit" class="btn btn-emerald btn-sm">💾 Save Teacher Login</button>
+              </form>
+              <div class="table-wrap mt-3">
+                <table class="data-table" style="min-width:420px;">
+                  <thead><tr><th>User ID</th><th>Name</th><th>School</th><th>Pass</th><th>Actions</th></tr></thead>
+                  <tbody id="adminTeachersTbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADMIN PANE: ALL STUDENT RECORDS -->
+        <div id="admin-pane-records" class="admin-tab-pane hidden">
+          <div class="flex justify-between items-center flex-wrap gap-2 mb-3">
+            <h3 style="margin:0;">🎓 All Schools — Combined Assessment Records</h3>
+            <div class="flex gap-2">
+              <button type="button" class="btn btn-sm btn-emerald" onclick="EduSync.ADMIN.exportAllRecordsXLSX()">📥 Export Excel (.xlsx)</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="EduSync.ADMIN.exportAllRecordsCSV()">📄 Export CSV</button>
+            </div>
+          </div>
+          <div class="filter-bar cols-3">
+            <div class="field"><label for="arFilterSchool">School</label><select id="arFilterSchool" onchange="EduSync.ADMIN.filterAllRecords()"></select></div>
+            <div class="field"><label for="arFilterClass">Class</label>
+              <select id="arFilterClass" onchange="EduSync.ADMIN.filterAllRecords()">
+                <option value="ALL">All Classes</option>
+                <option value="6th">6th</option><option value="7th">7th</option><option value="8th">8th</option>
+                <option value="9th">9th</option><option value="10th">10th</option><option value="11th">11th</option><option value="12th">12th</option>
+              </select>
+            </div>
+            <div class="field"><label for="arFilterSearch">Search</label><input type="search" id="arFilterSearch" placeholder="Student, School, Roll…" oninput="EduSync.ADMIN.filterAllRecords()"></div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Student</th><th>School</th><th>Class / Roll</th><th>Score</th><th>Grade</th><th>Date</th><th>Report</th></tr></thead>
+              <tbody id="arTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ADMIN PANE: CLOUD SYNC & DATA -->
+        <div id="admin-pane-sync" class="admin-tab-pane hidden">
+          <div class="grid-2">
+            <div class="sub-card">
+              <h3 style="margin:0 0 8px;">☁️ Optional Cloud Sync Hook</h3>
+              <p class="text-xs text-muted" style="margin:0 0 12px;">All data works 100% offline. Connect a Google Apps Script Web App URL or Firebase Realtime DB URL to sync whenever internet is available.</p>
+              <form onsubmit="EduSync.ADMIN.saveSyncSettings(event)" class="form-grid">
+                <div class="field">
+                  <label for="syncProvider">Sync Provider</label>
+                  <select id="syncProvider">
+                    <option value="none">Offline Only (Local Storage / IndexedDB)</option>
+                    <option value="gsheets">Google Sheets (Apps Script Web App)</option>
+                    <option value="firebase">Firebase Realtime Database (REST URL)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="syncEndpointUrl">Endpoint URL</label>
+                  <input type="url" id="syncEndpointUrl" placeholder="https://script.google.com/macros/s/.../exec">
+                </div>
+                <label class="flex items-center gap-2 text-sm">
+                  <input type="checkbox" id="syncAuto">
+                  <span>Auto-flush pending records when device comes online</span>
+                </label>
+                <div class="flex gap-2 flex-wrap">
+                  <button type="submit" class="btn btn-primary btn-sm">💾 Save Settings</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="EduSync.ADMIN.testSync()">🔌 Test Connection</button>
+                  <button type="button" class="btn btn-emerald btn-sm" onclick="EduSync.ADMIN.pushQueueNow()">⬆ Push Queue</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="EduSync.ADMIN.pullQuestionsNow()">⬇ Pull Questions</button>
+                </div>
+              </form>
+              <p id="syncQueueStatus" class="text-xs text-muted mt-3"></p>
+            </div>
+            <div class="sub-card">
+              <h3 style="margin:0 0 8px;">🔄 Database Maintenance</h3>
+              <p class="text-xs text-muted" style="margin:0 0 12px;">Reset the client database back to the fresh seed dataset (294 multilingual questions across Classes 6th–12th, 2 demo schools, 2 teacher logins, and 6 sample student records).</p>
+              <div class="flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-primary btn-sm" onclick="EduSync.AUTH.openSetupWizard(true)">➕ Register Another School</button>
+                <button type="button" class="btn btn-amber btn-sm" onclick="EduSync.AUTH.openResetSchoolModal()">🔄 Reset / Re-register Device School</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="EduSync.ADMIN.resetDemoDatabase()">🗑️ Reset All Demo Seed Data</button>
+              </div>
+              <hr class="divider">
+              <p class="text-xs text-muted" style="margin:0;">Ready-to-deploy Google Sheets backend script is included at <code>docs/google-apps-script.gs</code> and setup instructions in <code>docs/SETUP_GUIDE.md</code>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hidden container populated dynamically when printing Class Summary PDF -->
+    <div id="print-class-area"></div>
+
+    <footer class="app-footer no-print">
+      <strong>EduSync Hub v3.0</strong> · Flexible &amp; Inclusive Smart Education Ecosystem · Punjab Information &amp; Communication Technology Education Society (PICTES)<br>
+      Developed by Vijay Kumar, Computer Faculty · Govt High School Sahri, Hoshiarpur (Reg ID: SH26-HSP-6346)
+    </footer>
+  </main>
+
+  <!-- ======================================================================
+       MODAL: ROLE-BASED LOGIN (ADMIN & MULTI-SCHOOL TEACHERS)
+       ====================================================================== -->
+  <div id="login-modal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="loginModalTitle">🔒 Staff Portal Login</h3>
+        <button type="button" class="modal-close" onclick="EduSync.AUTH.closeLoginModal()" aria-label="Close login">✕</button>
+      </div>
+      <p id="loginRoleHint" class="text-xs text-muted" style="margin:0 0 12px;"></p>
+      <div id="loginError" class="alert-box warn hidden" style="padding:9px 12px;margin-bottom:12px;"></div>
+      <form onsubmit="EduSync.AUTH.handleLoginSubmit(event)" class="form-grid">
+        <div class="field">
+          <label for="loginUserId">Username / Teacher ID</label>
+          <input type="text" id="loginUserId" placeholder="e.g., admin or teacher.sahri" required autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Sign In Securely →</button>
+      </form>
+
+      <div class="demo-creds-box">
+        <div class="font-bold mb-2">🏫 Switch or Register School on This Device:</div>
+        <div class="field mb-2">
+          <select id="loginSwitchSchool" onchange="EduSync.AUTH.switchActiveSchool(this.value)" aria-label="Switch active school"></select>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline btn-block mb-3" onclick="EduSync.AUTH.openSetupWizard(true)">
+          ➕ Register Another School &amp; Create Admin Account
+        </button>
+
+        <div class="font-bold mb-2">🧪 Evaluation Demo Credentials (Click to auto-fill):</div>
+        <div class="demo-cred-item">
+          <div>
+            <strong>Admin:</strong> <span class="mono">admin</span> / <span class="mono">admin123</span>
+            <div class="text-xs text-muted">Full Question Bank, Schools, Teachers &amp; Sync</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-secondary" onclick="EduSync.AUTH.quickFill('admin','admin123')">Fill</button>
+        </div>
+        <div class="demo-cred-item">
+          <div>
+            <strong>Teacher 1:</strong> <span class="mono">teacher.sahri</span> / <span class="mono">sahri123</span>
+            <div class="text-xs text-muted">GHS Sahri, Hoshiarpur (<code>GHS-SAHRI-01</code>)</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-secondary" onclick="EduSync.AUTH.quickFill('teacher.sahri','sahri123')">Fill</button>
+        </div>
+        <div class="demo-cred-item">
+          <div>
+            <strong>Teacher 2:</strong> <span class="mono">teacher.model</span> / <span class="mono">model123</span>
+            <div class="text-xs text-muted">GSSS Model Town, Hoshiarpur (<code>GSSS-MODEL-02</code>)</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-secondary" onclick="EduSync.AUTH.quickFill('teacher.model','model123')">Fill</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL: ADD / EDIT QUESTION (TRILINGUAL SCHEMA)
+       ====================================================================== -->
+  <div id="question-modal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="qModalTitle">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h3 id="qModalTitle">➕ Add New Question</h3>
+        <button type="button" class="modal-close" onclick="EduSync.ADMIN.closeQuestionModal()" aria-label="Close">✕</button>
+      </div>
+      <form onsubmit="EduSync.ADMIN.saveQuestionForm(event)" class="form-grid">
+        <div class="grid-3">
+          <div class="field">
+            <label for="qmClass">Class *</label>
+            <select id="qmClass">
+              <option value="6th">6th</option><option value="7th">7th</option><option value="8th">8th</option>
+              <option value="9th">9th</option><option value="10th">10th</option><option value="11th">11th</option><option value="12th">12th</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="qmSubject">Subject *</label>
+            <select id="qmSubject">
+              <option value="English">English</option><option value="Punjabi">Punjabi</option><option value="Hindi">Hindi</option>
+              <option value="Mathematics">Mathematics</option><option value="Science">Science</option>
+              <option value="Social Science">Social Science</option><option value="Computer Science">Computer Science</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="qmCorrect">Correct Option *</label>
+            <select id="qmCorrect">
+              <option value="0">Option A (index 0)</option>
+              <option value="1">Option B (index 1)</option>
+              <option value="2">Option C (index 2)</option>
+              <option value="3">Option D (index 3)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <strong class="text-sm">English (<code>question_en</code> / <code>options_en</code>)</strong>
+          <div class="field mt-2"><input type="text" id="qmQEn" placeholder="Question in English"></div>
+          <div class="grid-2 mt-2">
+            <div class="field"><input type="text" id="qmOptEn0" placeholder="Option A (EN)"></div>
+            <div class="field"><input type="text" id="qmOptEn1" placeholder="Option B (EN)"></div>
+            <div class="field"><input type="text" id="qmOptEn2" placeholder="Option C (EN)"></div>
+            <div class="field"><input type="text" id="qmOptEn3" placeholder="Option D (EN)"></div>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <strong class="text-sm">ਪੰਜਾਬੀ / Gurmukhi (<code>question_pa</code> / <code>options_pa</code>)</strong>
+          <div class="field mt-2"><input type="text" id="qmQPa" placeholder="ਪ੍ਰਸ਼ਨ ਪੰਜਾਬੀ ਵਿੱਚ"></div>
+          <div class="grid-2 mt-2">
+            <div class="field"><input type="text" id="qmOptPa0" placeholder="ਵਿਕਲਪ A (PA)"></div>
+            <div class="field"><input type="text" id="qmOptPa1" placeholder="ਵਿਕਲਪ B (PA)"></div>
+            <div class="field"><input type="text" id="qmOptPa2" placeholder="ਵਿਕਲਪ C (PA)"></div>
+            <div class="field"><input type="text" id="qmOptPa3" placeholder="ਵਿਕਲਪ D (PA)"></div>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <strong class="text-sm">हिन्दी / Devanagari (<code>question_hi</code> / <code>options_hi</code>)</strong>
+          <div class="field mt-2"><input type="text" id="qmQHi" placeholder="प्रश्न हिन्दी में"></div>
+          <div class="grid-2 mt-2">
+            <div class="field"><input type="text" id="qmOptHi0" placeholder="विकल्प A (HI)"></div>
+            <div class="field"><input type="text" id="qmOptHi1" placeholder="विकल्प B (HI)"></div>
+            <div class="field"><input type="text" id="qmOptHi2" placeholder="विकल्प C (HI)"></div>
+            <div class="field"><input type="text" id="qmOptHi3" placeholder="विकल्प D (HI)"></div>
+          </div>
+        </div>
+
+        <div class="flex justify-between gap-2">
+          <button type="button" class="btn btn-secondary" onclick="EduSync.ADMIN.closeQuestionModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">💾 Save Question</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL: TEACHER PASSWORD VERIFICATION (LOCKS DASHBOARD & LOGOUT)
+       ====================================================================== -->
+  <div id="teacher-verify-modal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="tvModalTitle">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-head">
+        <h3 id="tvModalTitle">🔒 Teacher Password Verification</h3>
+        <button type="button" class="modal-close" onclick="EduSync.AUTH.closeTeacherVerifyModal()" aria-label="Close">✕</button>
+      </div>
+      <p id="tvSubtitle" class="text-sm text-muted" style="margin:0 0 12px;">Enter your school password to unlock Teacher Dashboard.</p>
+      <div id="tvError" class="alert-box warn hidden" role="alert" style="padding:9px 12px;margin-bottom:12px;font-size:0.82rem;"></div>
+      <form id="teacherVerifyForm" onsubmit="EduSync.AUTH.verifyTeacherPasswordSubmit(event)" class="form-grid" style="gap:12px;">
+        <div class="field">
+          <label for="tvPasswordInput">School Password *</label>
+          <div class="pwd-wrap">
+            <input type="password" id="tvPasswordInput" placeholder="Enter your signed-in password" required autocomplete="current-password">
+            <button type="button" class="pwd-toggle" onclick="EduSync.AUTH.togglePwdVisibility('tvPasswordInput', this)">Show</button>
+          </div>
+        </div>
+        <div class="flex justify-between gap-2 mt-2">
+          <button type="button" class="btn btn-secondary" onclick="EduSync.AUTH.closeTeacherVerifyModal()">Cancel</button>
+          <button type="submit" id="tvSubmitBtn" class="btn btn-primary">Unlock Dashboard →</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL: PASSWORD-PROTECTED RESET / RE-REGISTER SCHOOL
+       ====================================================================== -->
+  <div id="reset-school-modal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="resetSchoolModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="resetSchoolModalTitle">🔄 Reset / Re-register Device School</h3>
+        <button type="button" class="modal-close" onclick="EduSync.AUTH.closeResetSchoolModal()" aria-label="Close">✕</button>
+      </div>
+      <p class="text-xs text-muted" style="margin:0 0 12px;">Enter your current <strong>School Admin password</strong> or the <strong>Global Admin password</strong> to reset the first-time setup wizard (useful when transferring this device to another school).</p>
+      <div id="resetSchoolError" class="alert-box warn hidden" style="padding:9px 12px;margin-bottom:12px;"></div>
+      <form onsubmit="EduSync.AUTH.handleResetSchoolSubmit(event)" class="form-grid">
+        <div class="field">
+          <label for="resetSchoolPwd">Confirm Password *</label>
+          <div class="pwd-wrap">
+            <input type="password" id="resetSchoolPwd" placeholder="Enter Admin / School Admin password" required>
+            <button type="button" class="pwd-toggle" onclick="EduSync.AUTH.togglePwdVisibility('resetSchoolPwd', this)">👁 Show</button>
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-sm" style="cursor:pointer;">
+          <input type="checkbox" id="resetKeepRecords" checked style="width:18px;height:18px;accent-color:var(--primary);">
+          <span>Keep existing student records archived safely (recommended)</span>
+        </label>
+        <div class="flex justify-between gap-2 mt-2">
+          <button type="button" class="btn btn-secondary" onclick="EduSync.AUTH.closeResetSchoolModal()">Cancel</button>
+          <button type="submit" class="btn btn-danger">Confirm Reset &amp; Open Wizard</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL: TAB SWITCH / WINDOW BLUR WARNING (X/3)
+       ====================================================================== -->
+  <div id="lockdown-warn-modal" class="lockdown-overlay hidden no-print" role="alertdialog" aria-modal="true" aria-labelledby="lockdownWarnTitle">
+    <div class="lockdown-card danger">
+      <div class="lockdown-icon">⚠️</div>
+      <h3 id="lockdownWarnTitle" style="margin:0 0 8px;color:var(--red-text);">⚠ Warning (1/3)</h3>
+      <p id="lockdownWarnMsg" class="text-sm" style="margin:0 0 18px;font-weight:600;">Switching tabs or leaving the quiz screen is not allowed!</p>
+      <button type="button" class="btn btn-danger btn-lg btn-block" onclick="EduSync.LOCKDOWN.dismissWarningAndResume()">
+        I Understand — Resume Quiz
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container no-print" aria-live="polite"></div>
+
+  <!-- Classic Script Load Order (Works both via HTTP/PWA AND double-click file://) -->
+  <script src="./js/config.js"></script>
+  <script src="./js/seed-meta.js"></script>
+  <script src="./js/seed-6-8.js"></script>
+  <script src="./js/seed-9-10.js"></script>
+  <script src="./js/seed-11-12.js"></script>
+  <script src="./questions.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/export-import.js"></script>
+  <script src="./js/sync.js"></script>
+  <script src="./js/a11y.js"></script>
+  <script src="./js/illustrations.js"></script>
+  <script src="./js/lockdown.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/quiz.js"></script>
+  <script src="./js/teacher.js"></script>
+  <script src="./js/admin.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

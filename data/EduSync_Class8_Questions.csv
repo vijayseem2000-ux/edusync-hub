@@ -1,0 +1,36 @@
+﻿id,class,subject,question_en,opt_en_0,opt_en_1,opt_en_2,opt_en_3,question_pa,opt_pa_0,opt_pa_1,opt_pa_2,opt_pa_3,question_hi,opt_hi_0,opt_hi_1,opt_hi_2,opt_hi_3,correct_index
+ENG-8-001,8,English,Choose the passive voice of: 'She writes a letter.',A letter is written by her.,A letter was written by her.,A letter is wrote by her.,She is writing a letter.,,,,,,,,,,,0
+ENG-8-002,8,English,Which word is an adverb in: 'He ran quickly to catch the bus.',He,ran,quickly,catch,,,,,,,,,,,2
+ENG-8-003,8,English,What is the antonym of 'Expand'?,Grow,Enlarge,Contract,Spread,,,,,,,,,,,2
+ENG-8-004,8,English,Fill in the blank: 'Neither Ravi nor his friends _____ present.',was,is,were,has,,,,,,,,,,,2
+ENG-8-005,8,English,Choose the correctly spelled word.,Enviroment,Environment,Envirnoment,Environmant,,,,,,,,,,,1
+PUN-8-001,8,Punjabi,,,,,,'ਕਿਰਿਆ' ਦੇ ਮੁੱਖ ਕਿੰਨੇ ਭੇਦ ਹੁੰਦੇ ਹਨ?,ਦੋ,ਤਿੰਨ,ਚਾਰ,ਪੰਜ,,,,,,0
+PUN-8-002,8,Punjabi,,,,,,'ਧਰਤੀ' ਸ਼ਬਦ ਦਾ ਸਮਾਨਾਰਥਕ ਸ਼ਬਦ ਚੁਣੋ।,ਅੰਬਰ,ਭੂਮੀ,ਪਵਨ,ਅੱਗ,,,,,,1
+PUN-8-003,8,Punjabi,,,,,,'ਗੁਰਮੁਖੀ' ਲਿਪੀ ਵਿੱਚ ਲਗਾਂ ਦੀ ਗਿਣਤੀ ਕਿੰਨੀ ਹੈ?,8,9,10,12,,,,,,2
+PUN-8-004,8,Punjabi,,,,,,'ਨੌਂ ਦੋ ਗਿਆਰਾਂ ਹੋਣਾ' ਮੁਹਾਵਰੇ ਦਾ ਕੀ ਅਰਥ ਹੈ?,ਗਿਣਤੀ ਕਰਨੀ,ਭੱਜ ਜਾਣਾ,ਸੌਂ ਜਾਣਾ,ਲੜਨਾ,,,,,,1
+PUN-8-005,8,Punjabi,,,,,,'ਸੁਖ' ਸ਼ਬਦ ਦਾ ਵਿਰੋਧੀ ਸ਼ਬਦ ਕਿਹੜਾ ਹੈ?,ਆਨੰਦ,ਦੁਖ,ਖੁਸ਼ੀ,ਸ਼ਾਂਤੀ,,,,,,1
+HIN-8-001,8,Hindi,,,,,,,,,,,"जो शब्द संज्ञा या सर्वनाम की विशेषता बताते हैं, वे कहलाते हैं:",क्रिया,विशेषण,संज्ञा,सर्वनाम,1
+HIN-8-002,8,Hindi,,,,,,,,,,,'नौ दो ग्यारह होना' मुहावरे का अर्थ है:,गिनती करना,भाग जाना,जीत जाना,थक जाना,1
+HIN-8-003,8,Hindi,,,,,,,,,,,'उपसर्ग' शब्द के कहाँ जुड़ता है?,अंत में,मध्य में,आरंभ में,कहीं नहीं,2
+HIN-8-004,8,Hindi,,,,,,,,,,,'जल' का पर्यायवाची शब्द है:,अनल,नीर,समीर,व्योम,1
+HIN-8-005,8,Hindi,,,,,,,,,,,'स्वाधीन' का विलोम शब्द क्या है?,आज़ाद,पराधीन,स्वतंत्र,मुक्त,1
+MAT-8-001,8,Math,What is the square root of 144?,10,11,12,14,144 ਦਾ ਵਰਗਮੂਲ ਕੀ ਹੈ?,10,11,12,14,144 का वर्गमूल क्या है?,10,11,12,14,2
+MAT-8-002,8,Math,What is the sum of interior angles of a quadrilateral?,180°,270°,360°,540°,ਇੱਕ ਚਤੁਰਭੁਜ ਦੇ ਅੰਦਰਲੇ ਕੋਣਾਂ ਦਾ ਜੋੜ ਕਿੰਨਾ ਹੁੰਦਾ ਹੈ?,180°,270°,360°,540°,एक चतुर्भुज के अंतः कोणों का योग कितना होता है?,180°,270°,360°,540°,2
+MAT-8-003,8,Math,What is the cube of 4 (4³)?,12,16,32,64,4 ਦਾ ਘਣ (4³) ਕੀ ਹੈ?,12,16,32,64,4 का घन (4³) क्या है?,12,16,32,64,3
+MAT-8-004,8,Math,Which of the following is the additive identity for rational numbers?,1,0,-1,2,ਪਰਿਮੇਯ ਸੰਖਿਆਵਾਂ ਲਈ ਜੋੜਾਤਮਕ ਤਤਸਮਕ ਕਿਹੜਾ ਹੈ?,1,0,-1,2,परिमेय संख्याओं के लिए योज्य तत्समक कौन सा है?,1,0,-1,2,1
+MAT-8-005,8,Math,Solve for x: 3x - 5 = 10,3,4,5,6,x ਦਾ ਮੁੱਲ ਲੱਭੋ: 3x - 5 = 10,3,4,5,6,x का मान ज्ञात कीजिए: 3x - 5 = 10,3,4,5,6,2
+SCI-8-001,8,Science,Which force opposes motion between two surfaces in contact?,Gravitational force,Magnetic force,Friction,Electrostatic force,ਸੰਪਰਕ ਵਿੱਚ ਆਈਆਂ ਦੋ ਸਤਹਾਂ ਵਿਚਕਾਰ ਗਤੀ ਦਾ ਵਿਰੋਧ ਕਿਹੜਾ ਬਲ ਕਰਦਾ ਹੈ?,ਗੁਰੂਤਾ ਬਲ,ਚੁੰਬਕੀ ਬਲ,ਰਗੜ ਬਲ,ਸਥਿਰ ਬਿਜਲਈ ਬਲ,संपर्क में दो सतहों के बीच गति का विरोध कौन सा बल करता है?,गुरुत्वाकर्षण बल,चुंबकीय बल,घर्षण बल,स्थिरवैद्युत बल,2
+SCI-8-002,8,Science,Which metal is liquid at room temperature?,Iron,Mercury,Gold,Aluminium,ਕਿਹੜੀ ਧਾਤ ਕਮਰੇ ਦੇ ਤਾਪਮਾਨ 'ਤੇ ਤਰਲ ਅਵਸਥਾ ਵਿੱਚ ਹੁੰਦੀ ਹੈ?,ਲੋਹਾ,ਪਾਰਾ,ਸੋਨਾ,ਐਲੂਮੀਨੀਅਮ,कौन सी धातु कमरे के तापमान पर तरल अवस्था में होती है?,लोहा,पारा,सोना,एल्युमीनियम,1
+SCI-8-003,8,Science,What is the SI unit of pressure?,Newton,Joule,Pascal,Watt,ਦਬਾਅ (Pressure) ਦੀ SI ਇਕਾਈ ਕੀ ਹੈ?,ਨਿਊਟਨ,ਜੂਲ,ਪਾਸਕਲ,ਵਾਟ,दाब (Pressure) का SI मात्रक क्या है?,न्यूटन,जूल,पास्कल,वाट,2
+SCI-8-004,8,Science,Which microorganism helps turn milk into curd?,Rhizobium,Lactobacillus,Amoeba,Penicillium,ਕਿਹੜਾ ਸੂਖਮਜੀਵ ਦੁੱਧ ਨੂੰ ਦਹੀਂ ਵਿੱਚ ਬਦਲਦਾ ਹੈ?,ਰਾਈਜ਼ੋਬੀਅਮ,ਲੈਕਟੋਬੈਸੀਲਸ,ਅਮੀਬਾ,ਪੈਨੀਸੀਲੀਅਮ,कौन सा सूक्ष्मजीव दूध को दही में बदलता है?,राइजोबियम,लैक्टोबैसिलस,अमीबा,पेनिसिलियम,1
+SCI-8-005,8,Science,Sound cannot travel through:,Solid,Liquid,Gas,Vacuum,ਧੁਨੀ (ਆਵਾਜ਼) ਕਿਸ ਵਿੱਚੋਂ ਨਹੀਂ ਲੰਘ ਸਕਦੀ?,ਠੋਸ,ਤਰਲ,ਗੈਸ,ਨਿਰਵਾਯੂ (Vacuum),ध्वनि किस माध्यम से यात्रा नहीं कर सकती?,ठोस,द्रव,गैस,निर्वात (Vacuum),3
+SST-8-001,8,Social Science,When did the Indian Constitution come into effect?,15 August 1947,26 January 1950,26 November 1949,2 October 1950,ਭਾਰਤੀ ਸੰਵਿਧਾਨ ਕਦੋਂ ਲਾਗੂ ਹੋਇਆ ਸੀ?,15 ਅਗਸਤ 1947,26 ਜਨਵਰੀ 1950,26 ਨਵੰਬਰ 1949,2 ਅਕਤੂਬਰ 1950,भारतीय संविधान कब लागू हुआ था?,15 अगस्त 1947,26 जनवरी 1950,26 नवंबर 1949,2 अक्टूबर 1950,1
+SST-8-002,8,Social Science,In which year did the Revolt of 1857 start?,1847,1857,1885,1905,1857 ਦਾ ਵਿਦਰੋਹ ਕਿਸ ਸਾਲ ਸ਼ੁਰੂ ਹੋਇਆ ਸੀ?,1847,1857,1885,1905,1857 का विद्रोह किस वर्ष शुरू हुआ था?,1847,1857,1885,1905,1
+SST-8-003,8,Social Science,Which of the following is a renewable resource?,Coal,Petroleum,Solar energy,Natural gas,ਹੇਠ ਲਿਖਿਆਂ ਵਿੱਚੋਂ ਕਿਹੜਾ ਨਵਿਆਉਣਯੋਗ ਸਾਧਨ ਹੈ?,ਕੋਲਾ,ਪੈਟਰੋਲੀਅਮ,ਸੂਰਜੀ ਊਰਜਾ,ਕੁਦਰਤੀ ਗੈਸ,निम्नलिखित में से कौन सा एक नवीकरणीय संसाधन है?,कोयला,पेट्रोलियम,सौर ऊर्जा,प्राकृतिक गैस,2
+SST-8-004,8,Social Science,How many houses are there in the Parliament of India?,One,Two,Three,Four,ਭਾਰਤ ਦੀ ਸੰਸਦ ਦੇ ਕਿੰਨੇ ਸਦਨ ਹੁੰਦੇ ਹਨ?,ਇੱਕ,ਦੋ,ਤਿੰਨ,ਚਾਰ,भारत की संसद के कितने सदन होते हैं?,एक,दो,तीन,चार,1
+SST-8-005,8,Social Science,Who was the first Prime Minister of independent India?,Sardar Patel,Jawaharlal Nehru,Dr. B.R. Ambedkar,Mahatma Gandhi,ਆਜ਼ਾਦ ਭਾਰਤ ਦੇ ਪਹਿਲੇ ਪ੍ਰਧਾਨ ਮੰਤਰੀ ਕੌਣ ਸਨ?,ਸਰਦਾਰ ਪਟੇਲ,ਜਵਾਹਰ ਲਾਲ ਨਹਿਰੂ,ਡਾ. ਬੀ.ਆਰ. ਅੰਬੇਡਕਰ,ਮਹਾਤਮਾ ਗਾਂਧੀ,स्वतंत्र भारत के पहले प्रधानमंत्री कौन थे?,सरदार पटेल,जवाहरलाल नेहरू,डॉ. बी.आर. अंबेडकर,महात्मा गांधी,1
+COM-8-001,8,Computer,Which tag is used to create the largest heading in HTML?,<h6>,<head>,<h1>,<p>,HTML ਵਿੱਚ ਸਭ ਤੋਂ ਵੱਡੀ ਹੈਡਿੰਗ ਬਣਾਉਣ ਲਈ ਕਿਹੜਾ ਟੈਗ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ?,<h6>,<head>,<h1>,<p>,HTML में सबसे बड़ी हेडिंग बनाने के लिए किस टैग का उपयोग किया जाता है?,<h6>,<head>,<h1>,<p>,2
+COM-8-002,8,Computer,Which key combination is used to Undo the last action?,Ctrl + Y,Ctrl + Z,Ctrl + X,Ctrl + A,ਪਿਛਲੇ ਕੰਮ ਨੂੰ Undo ਕਰਨ ਲਈ ਕਿਹੜੀ ਸ਼ਾਰਟਕੱਟ ਕੀ ਵਰਤੀ ਜਾਂਦੀ ਹੈ?,Ctrl + Y,Ctrl + Z,Ctrl + X,Ctrl + A,पिछली क्रिया को Undo करने के लिए किस शॉर्टकट कुंजी का उपयोग किया जाता है?,Ctrl + Y,Ctrl + Z,Ctrl + X,Ctrl + A,1
+COM-8-003,8,Computer,Which of the following is an operating system?,MS Excel,Google Chrome,Windows 11,Paint,ਹੇਠ ਲਿਖਿਆਂ ਵਿੱਚੋਂ ਕਿਹੜਾ ਇੱਕ ਆਪਰੇਟਿੰਗ ਸਿਸਟਮ ਹੈ?,MS Excel,Google Chrome,Windows 11,Paint,निम्नलिखित में से कौन सा एक ऑपरेटिंग सिस्टम है?,MS Excel,Google Chrome,Windows 11,Paint,2
+COM-8-004,8,Computer,What does LAN stand for?,Large Area Network,Local Area Network,Light Area Network,Line Area Network,LAN ਦਾ ਪੂਰਾ ਨਾਮ ਕੀ ਹੈ?,Large Area Network,Local Area Network,Light Area Network,Line Area Network,LAN का पूरा नाम क्या है?,Large Area Network,Local Area Network,Light Area Network,Line Area Network,1
+COM-8-005,8,Computer,Which software is best suited for spreadsheets and calculations?,MS Word,MS Excel,MS PowerPoint,Notepad,ਸਪ੍ਰੈਡਸ਼ੀਟ ਅਤੇ ਗਣਨਾਵਾਂ ਲਈ ਕਿਹੜਾ ਸਾਫਟਵੇਅਰ ਸਭ ਤੋਂ ਵਧੀਆ ਹੈ?,MS Word,MS Excel,MS PowerPoint,Notepad,स्प्रेडशीट और गणनाओं के लिए कौन सा सॉफ्टवेयर सबसे उपयुक्त है?,MS Word,MS Excel,MS PowerPoint,Notepad,1

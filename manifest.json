@@ -1,0 +1,21 @@
+{
+  "name": "EduSync Hub — Inclusive Smart Education Ecosystem",
+  "short_name": "EduSync Hub",
+  "description": "Offline-first, multilingual, CWSN-accessible smart assessment & learning ecosystem for PICTES schools (Classes 6th–12th).",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#1d4ed8",
+  "lang": "en-IN",
+  "categories": ["education", "utilities"],
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
