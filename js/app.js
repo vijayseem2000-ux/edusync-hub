@@ -197,9 +197,10 @@ EduSync.APP = (function () {
     // 6. Register Service Worker for full PWA offline caching
     registerServiceWorker();
 
-    // 6b. Silently check central server for newer Question Bank version when online
+    // 6b. Silently flush queued offline records & check for newer Question Bank when online
     if (navigator.onLine) {
       setTimeout(() => {
+        EduSync.SYNC.flushQueue().catch(() => {});
         EduSync.SYNC.checkAndSyncQuestionBank(true).catch(() => {});
       }, 1500);
     }
