@@ -72,9 +72,9 @@ EduSync.APP = (function () {
     const user = EduSync.AUTH.getUser();
     const activeView = Array.from(document.querySelectorAll('.view-section')).find((s) => !s.classList.contains('hidden'))?.id || '';
 
-    // Show "🏠 Home" button whenever signed in and away from the Home Page or active Live Quiz
+    // Show "🏠 Home" button on every view except the Home/Welcome Sign-In page and active Live Quiz
     if (homeBtn) {
-      const showHome = !!user && activeView !== 'home-view' && activeView !== 'quiz-view';
+      const showHome = activeView !== 'signin-view' && activeView !== 'quiz-view';
       homeBtn.classList.toggle('hidden', !showHome);
     }
 
@@ -229,20 +229,8 @@ EduSync.APP = (function () {
       EduSync.QUIZ?.confirmQuitQuiz?.();
       return;
     }
-    const user = EduSync.AUTH.getUser();
-    if (user) {
-      showView('home-view');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-    let lsRegFlag = null;
-    try { lsRegFlag = localStorage.getItem('edusync_school_registered'); } catch (e) {}
-    const regFlag = lsRegFlag ? JSON.parse(lsRegFlag) : await EduSync.AUTH.getRegistrationFlag();
-    if (regFlag) {
-      EduSync.AUTH.goToStep2SignIn(false);
-    } else {
-      EduSync.AUTH.openSetupWizard(false);
-    }
+    EduSync.AUTH.goToStep2SignIn(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   return {
