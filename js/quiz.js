@@ -563,12 +563,13 @@ EduSync.QUIZ = (function () {
     }
 
     const optLabels = langCode === 'pa'
-      ? ['ਵਿਕਲਪ A', 'ਵਿਕਲਪ B', 'ਵਿਕਲਪ C', 'ਵਿਕਲਪ D']
+      ? ['ਵਿਕਲਪ ਏ', 'ਵਿਕਲਪ ਬੀ', 'ਵਿਕਲਪ ਸੀ', 'ਵਿਕਲਪ ਡੀ']
       : langCode === 'hi'
-        ? ['विकल्प A', 'विकल्प B', 'विकल्प C', 'विकल्प D']
+        ? ['विकल्प ए', 'विकल्प बी', 'विकल्प सी', 'विकल्प डी']
         : ['Option A', 'Option B', 'Option C', 'Option D'];
 
-    return `${text}. ${optLabels[0]}: ${opts[0]}. ${optLabels[1]}: ${opts[1]}. ${optLabels[2]}: ${opts[2]}. ${optLabels[3]}: ${opts[3]}.`;
+    // Use ` ||| ` chunk separators so Read Aloud pauses naturally between question & each option
+    return `${text} ||| ${optLabels[0]}: ${opts[0]} ||| ${optLabels[1]}: ${opts[1]} ||| ${optLabels[2]}: ${opts[2]} ||| ${optLabels[3]}: ${opts[3]}`;
   }
 
   function renderQuestions() {
@@ -649,8 +650,13 @@ EduSync.QUIZ = (function () {
     if (EduSync.A11Y.isAutoRead()) {
       const q = activeQuiz[qIdx];
       if (q) {
-        const letters = ['A', 'B', 'C', 'D'];
-        EduSync.A11Y.speak(`Selected Option ${letters[optIdx]}: ${q.displayOptions[optIdx]}`, q.speechLang);
+        const lang = q.displayLang || 'en';
+        const msg = lang === 'pa'
+          ? `ਚੁਣਿਆ ਗਿਆ ਵਿਕਲਪ ${['ਏ', 'ਬੀ', 'ਸੀ', 'ਡੀ'][optIdx]}: ${q.displayOptions[optIdx]}`
+          : lang === 'hi'
+            ? `चुना गया विकल्प ${['ए', 'बी', 'सी', 'डी'][optIdx]}: ${q.displayOptions[optIdx]}`
+            : `Selected Option ${['A', 'B', 'C', 'D'][optIdx]}: ${q.displayOptions[optIdx]}`;
+        EduSync.A11Y.speak(msg, q.speechLang);
       }
     }
     updateProgress();
