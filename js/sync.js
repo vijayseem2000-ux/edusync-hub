@@ -49,10 +49,17 @@ EduSync.SYNC = (function () {
   }
 
   async function saveConfig(cfg) {
-    const merged = { ...(await getConfig()), ...cfg };
+    const prev = await getConfig();
+    const merged = { ...prev, ...cfg };
     await EduSync.DB.setMeta('sync_config', merged);
-    supabaseClient = null;
-    supabaseClientKey = '';
+    if (prev.endpointUrl !== merged.endpointUrl || prev.apiKey !== merged.apiKey) {
+      supabaseClient = null;
+      supabaseClientKey = '';
+      if (typeof window !== 'undefined') {
+        window._eduSyncSupabaseClient = null;
+        window._eduSyncSupabaseClientKey = '';
+      }
+    }
     return merged;
   }
 
@@ -63,12 +70,19 @@ EduSync.SYNC = (function () {
       return null;
     }
     const sig = `${url}::${key}`;
+    if (window._eduSyncSupabaseClient && (!window._eduSyncSupabaseClientKey || window._eduSyncSupabaseClientKey === sig)) {
+      supabaseClient = window._eduSyncSupabaseClient;
+      supabaseClientKey = sig;
+      return supabaseClient;
+    }
     if (!supabaseClient || supabaseClientKey !== sig) {
       try {
         supabaseClient = window.supabase.createClient(url, key, {
           auth: { persistSession: false, autoRefreshToken: false }
         });
         supabaseClientKey = sig;
+        window._eduSyncSupabaseClient = supabaseClient;
+        window._eduSyncSupabaseClientKey = sig;
       } catch (e) {
         console.warn('[Supabase] Client init skipped (using REST/IndexedDB):', e.message);
         return null;
@@ -144,19 +158,37 @@ EduSync.SYNC = (function () {
         question: TABLES.questions
       };
       const table = tableMap[item.type] || `${item.type}s`;
+      let onConflictCol = null;
+      if (table === TABLES.schools) {
+        onConflictCol = 'schoolCode';
+      } else if (table === TABLES.students && cleanPayload && cleanPayload.stId && !cleanPayload.id) {
+        onConflictCol = 'stId';
+      }
+      const refId = (onConflictCol && cleanPayload && cleanPayload[onConflictCol]) || (cleanPayload && cleanPayload.id) || '';
       const client = getSupabaseClient(cfg);
       if (client) {
-        const { error } = await client.from(table).upsert(cleanPayload);
-        if (!error) return true;
+        const { error } = onConflictCol
+          ? await client.from(table).upsert(cleanPayload, { onConflict: onConflictCol })
+          : await client.from(table).upsert(cleanPayload);
+        if (!error) {
+          console.log(`[Supabase] Synced ${table}`, refId);
+          return true;
+        }
         console.warn(`[Supabase] Upsert ${table} failed, keeping queued:`, error.message);
         return false;
       }
-      const res = await fetch(`${base}/rest/v1/${table}`, {
+      const conflictQuery = onConflictCol ? `?on_conflict=${encodeURIComponent(onConflictCol)}` : '';
+      const res = await fetch(`${base}/rest/v1/${table}${conflictQuery}`, {
         method: 'POST',
         headers: supabaseHeaders(cfg, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
         body: JSON.stringify(cleanPayload)
       });
-      return res.ok;
+      if (res.ok) {
+        console.log(`[Supabase] Synced ${table} (REST)`, refId);
+        return true;
+      }
+      console.warn(`[Supabase] REST upsert ${table} failed, keeping queued: HTTP ${res.status}`);
+      return false;
     }
 
     if (cfg.provider === 'firebase') {
@@ -248,33 +280,60 @@ EduSync.SYNC = (function () {
     }
   }
 
+  let activeFlushPromise = null;
+  let flushPending = false;
+
   async function flushQueue() {
-    const cfg = await getConfig();
-    const queue = await EduSync.DB.getSyncQueue();
-    if (!queue.length) return { sent: 0, remaining: 0, skipped: true };
-    if (cfg.provider === 'none' || !cfg.endpointUrl || !navigator.onLine) {
-      return { sent: 0, remaining: queue.length, skipped: true };
+    if (activeFlushPromise) {
+      flushPending = true;
+      return activeFlushPromise;
     }
-
-    let sent = 0;
-    for (const item of queue) {
+    activeFlushPromise = (async () => {
+      let totalSent = 0;
+      let skipped = false;
       try {
-        const ok = await pushItem(cfg, item);
-        if (ok) {
-          await EduSync.DB.dequeueSync(item.id);
-          sent++;
-        }
-      } catch (e) {
-        console.warn('[Sync] Failed to push item, keeping queued:', e.message);
-        break;
-      }
-    }
+        do {
+          flushPending = false;
+          const cfg = await getConfig();
+          const queue = await EduSync.DB.getSyncQueue();
+          if (!queue.length) {
+            if (totalSent === 0) skipped = true;
+            break;
+          }
+          if (cfg.provider === 'none' || !cfg.endpointUrl || !navigator.onLine) {
+            skipped = true;
+            break;
+          }
 
-    if (sent > 0) {
-      await saveConfig({ lastSyncAt: new Date().toISOString() });
-    }
-    const left = (await EduSync.DB.getSyncQueue()).length;
-    return { sent, remaining: left, skipped: false };
+          let sentThisPass = 0;
+          for (const item of queue) {
+            try {
+              const ok = await pushItem(cfg, item);
+              if (ok) {
+                await EduSync.DB.dequeueSync(item.id);
+                sentThisPass++;
+                totalSent++;
+              }
+            } catch (e) {
+              console.warn('[Sync] Failed to push item, keeping queued:', e.message);
+              break;
+            }
+          }
+
+          if (sentThisPass > 0) {
+            await saveConfig({ lastSyncAt: new Date().toISOString() });
+          } else {
+            break;
+          }
+        } while (flushPending);
+
+        const left = (await EduSync.DB.getSyncQueue()).length;
+        return { sent: totalSent, remaining: left, skipped };
+      } finally {
+        activeFlushPromise = null;
+      }
+    })();
+    return activeFlushPromise;
   }
 
   // ---------- Question Bank Version Auto-Sync (Background Silent Check) ----------
@@ -427,23 +486,32 @@ EduSync.SYNC = (function () {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
       } else if (cfg.provider === 'supabase') {
         const client = getSupabaseClient(cfg);
-        const metaRow = { key: 'question_bank_version', value: version, version, updatedAt: new Date().toISOString() };
+        const metaRow = { id: 1, key: 'question_bank_version', value: version, version: String(version), updatedAt: new Date().toISOString() };
+        const CHUNK_SIZE = 100;
         if (client) {
-          const { error: qErr } = await client.from(TABLES.questions).upsert(questions);
-          if (qErr) throw new Error(qErr.message);
-          await client.from(TABLES.questionBankMeta).upsert(metaRow);
+          for (let i = 0; i < questions.length; i += CHUNK_SIZE) {
+            const batch = questions.slice(i, i + CHUNK_SIZE);
+            const { error: qErr } = await client.from(TABLES.questions).upsert(batch, { onConflict: 'id' });
+            if (qErr) throw new Error(qErr.message);
+          }
+          const { error: mErr } = await client.from(TABLES.questionBankMeta).upsert(metaRow, { onConflict: 'id' });
+          if (mErr) throw new Error(mErr.message);
         } else {
-          const qRes = await fetch(`${base}/rest/v1/${TABLES.questions}`, {
-            method: 'POST',
-            headers: supabaseHeaders(cfg, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
-            body: JSON.stringify(questions)
-          });
-          if (!qRes.ok) throw new Error(`Questions HTTP ${qRes.status}`);
-          await fetch(`${base}/rest/v1/${TABLES.questionBankMeta}`, {
+          for (let i = 0; i < questions.length; i += CHUNK_SIZE) {
+            const batch = questions.slice(i, i + CHUNK_SIZE);
+            const qRes = await fetch(`${base}/rest/v1/${TABLES.questions}?on_conflict=id`, {
+              method: 'POST',
+              headers: supabaseHeaders(cfg, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+              body: JSON.stringify(batch)
+            });
+            if (!qRes.ok) throw new Error(`Questions HTTP ${qRes.status}`);
+          }
+          const mRes = await fetch(`${base}/rest/v1/${TABLES.questionBankMeta}?on_conflict=id`, {
             method: 'POST',
             headers: supabaseHeaders(cfg, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
             body: JSON.stringify(metaRow)
           });
+          if (!mRes.ok) throw new Error(`Meta HTTP ${mRes.status}`);
         }
       } else if (cfg.provider === 'firebase') {
         const res = await fetch(`${base}/questions.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(questions) });
