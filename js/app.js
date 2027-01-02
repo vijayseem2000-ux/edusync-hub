@@ -67,9 +67,16 @@ EduSync.APP = (function () {
   function updateHeaderAuthButton() {
     const btn = document.getElementById('headerAuthBtn');
     const logoutBtn = document.getElementById('headerLogoutBtn');
+    const homeBtn = document.getElementById('headerHomeBtn');
     if (!btn) return;
     const user = EduSync.AUTH.getUser();
     const activeView = Array.from(document.querySelectorAll('.view-section')).find((s) => !s.classList.contains('hidden'))?.id || '';
+
+    // Show "🏠 Home" button whenever signed in and away from the Home Page or active Live Quiz
+    if (homeBtn) {
+      const showHome = !!user && activeView !== 'home-view' && activeView !== 'quiz-view';
+      homeBtn.classList.toggle('hidden', !showHome);
+    }
 
     // Hide staff/logout controls strictly on Step 1 (Sign Up), Step 2 (Sign In), and active LIVE QUIZ
     if (activeView === 'setup-view' || activeView === 'signin-view' || activeView === 'quiz-view' || !user) {
@@ -197,10 +204,10 @@ EduSync.APP = (function () {
     // 6. Register Service Worker for full PWA offline caching
     registerServiceWorker();
 
-    // 6b. Silently flush queued offline records & check for newer Question Bank when online
+    // 6b. Flush pending sync queue & silently check central server for newer Question Bank version when online
     if (navigator.onLine) {
+      EduSync.SYNC.flushQueue().catch(() => {});
       setTimeout(() => {
-        EduSync.SYNC.flushQueue().catch(() => {});
         EduSync.SYNC.checkAndSyncQuestionBank(true).catch(() => {});
       }, 1500);
     }
@@ -216,10 +223,33 @@ EduSync.APP = (function () {
     });
   }
 
+  async function goHome() {
+    const activeView = Array.from(document.querySelectorAll('.view-section')).find((s) => !s.classList.contains('hidden'))?.id || '';
+    if (activeView === 'quiz-view') {
+      EduSync.QUIZ?.confirmQuitQuiz?.();
+      return;
+    }
+    const user = EduSync.AUTH.getUser();
+    if (user) {
+      showView('home-view');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    let lsRegFlag = null;
+    try { lsRegFlag = localStorage.getItem('edusync_school_registered'); } catch (e) {}
+    const regFlag = lsRegFlag ? JSON.parse(lsRegFlag) : await EduSync.AUTH.getRegistrationFlag();
+    if (regFlag) {
+      EduSync.AUTH.goToStep2SignIn(false);
+    } else {
+      EduSync.AUTH.openSetupWizard(false);
+    }
+  }
+
   return {
     init,
     toast,
     showView,
+    goHome,
     updateHeaderAuthButton,
     updateActiveSchoolChip
   };
