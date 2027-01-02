@@ -14,7 +14,7 @@ window.EduSync = window.EduSync || {};
 
 EduSync.A11Y = (function () {
   const PREFS_KEY = 'edusync_v3_a11y_prefs';
-  const PARLER_TIMEOUT_MS = 14000;
+  const PARLER_TIMEOUT_MS = 7000;
 
   let state = {
     fontScale: 1,
@@ -35,8 +35,25 @@ EduSync.A11Y = (function () {
   let activeMode = null; // 'audio' | 'tts' | null
   let playToken = 0;
 
-  // In-memory cache of generated Indic Parler-TTS audio URLs (avoids re-fetching same question)
+  // In-memory cache of generated Indic Parler-TTS audio URLs (instant if already cached)
   const parlerCache = new Map();
+  // Remember missing local `.wav` URLs; disable after first miss so questions speak instantly with 0ms 404 wait
+  const missingAudioSrcs = new Set();
+  let localAudioDisabled = false;
+
+  // For Gurmukhi Addak (ੱ) before aspirated consonants -> geminate unaspirated base (e.g. ਪੱਖਾ -> पक्खा)
+  const ADDAK_ASPIRATED_BASE = {
+    0x0A16: '\u0915', // ਖ -> क् + ख
+    0x0A18: '\u0917', // ਘ -> ग् + घ
+    0x0A1B: '\u091A', // ਛ -> च् + छ
+    0x0A1D: '\u091C', // ਝ -> ज् + झ
+    0x0A20: '\u091F', // ਠ -> ट् + ठ
+    0x0A22: '\u0921', // ਢ -> ड् + ढ
+    0x0A25: '\u0924', // ਥ -> त् + थ
+    0x0A27: '\u0926', // ਧ -> द् + ध
+    0x0A2B: '\u092A', // ਫ -> प् + फ
+    0x0A2D: '\u092C'  // ਭ -> ब् + भ
+  };
 
   // ---------- Gurmukhi (U+0A00–U+0A7F) -> Devanagari (U+0900–U+097F) Transliterator ----------
   // Lets Hindi voices read Punjabi clearly offline when Windows/Chrome lacks a native `pa-IN` voice.
@@ -87,8 +104,18 @@ EduSync.A11Y = (function () {
       // Gurmukhi Addak (ੱ, U+0A71) doubles the following consonant via virama
       if (code === 0x0A71) {
         const nextCode = normalized.charCodeAt(i + 1);
-        if (nextCode >= 0x0A15 && nextCode <= 0x0A39) {
+        if (ADDAK_ASPIRATED_BASE[nextCode]) {
+          out += ADDAK_ASPIRATED_BASE[nextCode] + '\u094D';
+        } else if (nextCode >= 0x0A15 && nextCode <= 0x0A39) {
           out += String.fromCharCode(nextCode - 0x0100) + '\u094D';
+        } else if (nextCode === 0x0A59) {
+          out += '\u0915\u094D';
+        } else if (nextCode === 0x0A5A) {
+          out += '\u0917\u094D';
+        } else if (nextCode === 0x0A5B) {
+          out += '\u091C\u094D';
+        } else if (nextCode === 0x0A5E) {
+          out += '\u092A\u094D';
         }
         continue;
       }
@@ -136,10 +163,100 @@ EduSync.A11Y = (function () {
     }
   }
 
+  // Replace math/science symbols with spoken words for natural Punjabi/Hindi/English TTS
+  function normalizeSpeechSymbols(text, langShort) {
+    const t = String(text || '');
+    if (langShort === 'pa') {
+      return t
+        .replace(/×/g, ' ਗੁਣਾ ')
+        .replace(/÷/g, ' ਭਾਗ ')
+        .replace(/=/g, ' ਬਰਾਬਰ ')
+        .replace(/%/g, ' ਪ੍ਰਤੀਸ਼ਤ')
+        .replace(/°C/gi, ' ਡਿਗਰੀ ਸੈਲਸੀਅਸ')
+        .replace(/°F/gi, ' ਡਿਗਰੀ ਫਾਰਨਹਾਈਟ')
+        .replace(/°/g, ' ਡਿਗਰੀ')
+        .replace(/[–−]/g, ' ਘਟਾਓ ')
+        .replace(/\+/g, ' ਜੋੜ ')
+        .replace(/→/g, ' ਤੋਂ ');
+    }
+    if (langShort === 'hi') {
+      return t
+        .replace(/×/g, ' गुणा ')
+        .replace(/÷/g, ' भाग ')
+        .replace(/=/g, ' बराबर ')
+        .replace(/%/g, ' प्रतिशत')
+        .replace(/°C/gi, ' डिग्री सेल्सियस')
+        .replace(/°F/gi, ' डिग्री फ़ारेनहाइट')
+        .replace(/°/g, ' डिग्री')
+        .replace(/[–−]/g, ' घटाव ')
+        .replace(/\+/g, ' जोड़ ')
+        .replace(/→/g, ' से ');
+    }
+    return t
+      .replace(/×/g, ' times ')
+      .replace(/÷/g, ' divided by ')
+      .replace(/%/g, ' percent')
+      .replace(/°C/gi, ' degrees Celsius')
+      .replace(/°F/gi, ' degrees Fahrenheit')
+      .replace(/°/g, ' degrees')
+      .replace(/→/g, ' to ');
+  }
+
+  // Split text into natural sentence/option chunks to prevent Chrome's ~15s TTS cutoff
+  function splitSpeechChunks(text) {
+    const rawParts = String(text || '')
+      .split(/\s*\|\|\|\s*/)
+      .reduce((acc, part) => {
+        const sub = part.replace(/([।?!.])\s+/g, '$1\n').split('\n');
+        return acc.concat(sub);
+      }, [])
+      .map((s) => s.replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
+    return rawParts.length ? rawParts : [String(text || '').trim()].filter(Boolean);
+  }
+
+  // Score browser voices so Natural/Neural/Google voices always beat robotic legacy voices
+  function scoreVoice(v, targetNorm, base) {
+    const norm = (s) => String(s || '').toLowerCase().replace('_', '-');
+    const lang = norm(v.lang);
+    const name = String(v.name || '').toLowerCase();
+    let score = 0;
+
+    if (lang === targetNorm) score += 100;
+    else if (lang.startsWith(base + '-') || lang === base) score += 80;
+    else return -1;
+
+    if (/natural|neural|wavenet|studio|premium|enhanced/.test(name)) score += 45;
+    if (/online/.test(name)) score += 25;
+    if (/google/.test(name)) score += 35;
+    if (/swara|madhur|neerja|prabhat|gurpreet|divya/.test(name)) score += 20;
+    if (/india|indian/.test(name)) score += 5;
+    if (/hemant|kalpana/.test(name)) score -= 10; // Older desktop SAPI voices
+    if (v.default) score += 2;
+    return score;
+  }
+
+  function bestVoiceFor(targetNorm, base) {
+    let best = null;
+    let bestScore = -1;
+    for (const v of voices) {
+      const sc = scoreVoice(v, targetNorm, base);
+      if (sc > bestScore) {
+        bestScore = sc;
+        best = v;
+      }
+    }
+    return best;
+  }
+
   function hasNativePunjabiVoice() {
     loadVoices();
-    const norm = (s) => String(s || '').toLowerCase().replace('_', '-');
-    return voices.some((v) => norm(v.lang) === 'pa-in' || norm(v.lang).startsWith('pa-') || norm(v.lang) === 'pa');
+    return !!bestVoiceFor('pa-in', 'pa');
+  }
+
+  function hasNativeHindiVoice() {
+    loadVoices();
+    return !!bestVoiceFor('hi-in', 'hi');
   }
 
   function pickVoice(langCode = 'en-IN') {
@@ -150,41 +267,37 @@ EduSync.A11Y = (function () {
     const target = norm(langCode);
     const base = target.split('-')[0];
 
-    // 1. Exact match (e.g., pa-in, hi-in, en-in)
-    let match = voices.find((v) => norm(v.lang) === target);
+    // 1. Best ranked voice matching the target language (pa / hi / en)
+    let match = bestVoiceFor(target, base);
     if (match) return { voice: match, fallback: false, usedLang: match.lang, isHindiForPunjabi: false };
 
-    // 2. Prefix match (e.g., pa, hi, en)
-    match = voices.find((v) => norm(v.lang).startsWith(base + '-') || norm(v.lang) === base);
-    if (match) return { voice: match, fallback: false, usedLang: match.lang, isHindiForPunjabi: false };
-
-    // 3. Punjabi missing -> Hindi voice + Gurmukhi-to-Devanagari transliteration
+    // 2. Punjabi missing -> Best ranked Hindi voice + Gurmukhi-to-Devanagari transliteration
     if (base === 'pa') {
-      match = voices.find((v) => norm(v.lang) === 'hi-in') || voices.find((v) => norm(v.lang).startsWith('hi'));
+      match = bestVoiceFor('hi-in', 'hi');
       if (match) {
         return {
           voice: match,
           fallback: true,
           usedLang: match.lang,
           isHindiForPunjabi: true,
-          note: 'No native Punjabi voice on this PC — reading Punjabi clearly using Hindi voice.'
+          note: 'No native Punjabi voice on this device — reading Punjabi clearly using Hindi voice.'
         };
       }
     }
 
-    // 4. Fall back to Indian English or any English voice
-    match = voices.find((v) => norm(v.lang) === 'en-in') || voices.find((v) => norm(v.lang).startsWith('en'));
+    // 3. Fall back to best ranked Indian English or any English voice
+    match = bestVoiceFor('en-in', 'en');
     if (match) {
       return {
         voice: match,
         fallback: true,
         usedLang: match.lang,
         isHindiForPunjabi: false,
-        note: `${langCode} voice unavailable — using ${match.lang} fallback.`
+        note: `${langShortName(langCode)} voice unavailable — using ${match.lang} fallback.`
       };
     }
 
-    // 5. Final fallback: system default voice
+    // 4. Final fallback: system default voice
     const def = voices.find((v) => v.default) || voices[0];
     return {
       voice: def,
@@ -286,7 +399,7 @@ EduSync.A11Y = (function () {
     }
   }
 
-  function playWithSpeechSynthesis(cleanText, langCode, myToken, finish) {
+  function playWithSpeechSynthesis(rawText, langCode, myToken, finish) {
     if (myToken !== playToken) return;
     if (!('speechSynthesis' in window)) {
       EduSync.APP.toast('Text-to-Speech is not supported on this browser.', 'warn');
@@ -295,41 +408,86 @@ EduSync.A11Y = (function () {
     }
 
     activeMode = 'tts';
+    const langShort = shortLangCode(langCode);
     const picked = pickVoice(langCode);
 
-    // Crucial fix for silent Punjabi on Windows/Chrome:
+    // Crucial fix for silent/poor Punjabi on Windows/Chrome:
     // If no native `pa-IN` voice exists, transliterate Gurmukhi -> Devanagari so `hi-IN` speaks it clearly!
-    let textToSpeak = cleanText;
-    let utteranceLang = (picked.voice && picked.voice.lang) ? picked.voice.lang : langCode;
-    if (shortLangCode(langCode) === 'pa' && (picked.isHindiForPunjabi || (!hasNativePunjabiVoice() && isGurmukhiText(cleanText)))) {
-      textToSpeak = gurmukhiToDevanagari(cleanText);
-      if (picked.voice && picked.voice.lang && picked.voice.lang.toLowerCase().startsWith('hi')) {
-        utteranceLang = picked.voice.lang;
-      } else {
-        utteranceLang = 'hi-IN';
-      }
-    }
-
-    const utterance = new SpeechSynthesisUtterance(textToSpeak);
-    if (picked.voice) utterance.voice = picked.voice;
-    utterance.lang = utteranceLang;
-    utterance.rate = state.dyslexia ? 0.85 : 0.92;
-    utterance.pitch = 1;
+    const shouldTranslitPa = (langShort === 'pa') && (picked.isHindiForPunjabi || (!hasNativePunjabiVoice() && isGurmukhiText(rawText)));
+    const utteranceLang = shouldTranslitPa
+      ? ((picked.voice && picked.voice.lang && picked.voice.lang.toLowerCase().startsWith('hi')) ? picked.voice.lang : 'hi-IN')
+      : ((picked.voice && picked.voice.lang) ? picked.voice.lang : langCode);
 
     if (picked.fallback && picked.note && !fallbackNotifiedFor[langCode]) {
       fallbackNotifiedFor[langCode] = true;
       EduSync.APP.toast(picked.note, 'info');
     }
 
-    utterance.onend = () => { if (myToken === playToken) finish(); };
-    utterance.onerror = () => { if (myToken === playToken) finish(); };
+    // Split into chunks so Chrome/Edge/Android never hit the 15-second SpeechSynthesis cutoff
+    // and students hear clear natural pauses between Question and Options A/B/C/D.
+    const chunks = splitSpeechChunks(rawText).map((chunk) => {
+      let c = normalizeSpeechSymbols(chunk, langShort);
+      if (shouldTranslitPa) c = gurmukhiToDevanagari(c);
+      return c.replace(/\s+/g, ' ').trim();
+    }).filter(Boolean);
+
+    if (!chunks.length) {
+      finish();
+      return;
+    }
+
+    const rate = state.dyslexia
+      ? 0.82
+      : (langShort === 'pa' || langShort === 'hi' ? 0.88 : 0.94);
+
+    let chunkIdx = 0;
+    const speakNextChunk = () => {
+      if (myToken !== playToken) return;
+      if (chunkIdx >= chunks.length) {
+        finish();
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(chunks[chunkIdx]);
+      if (picked.voice) utterance.voice = picked.voice;
+      utterance.lang = utteranceLang;
+      utterance.rate = rate;
+      utterance.pitch = 1;
+
+      utterance.onend = () => {
+        if (myToken !== playToken) return;
+        chunkIdx++;
+        if (chunkIdx < chunks.length) {
+          setTimeout(speakNextChunk, 160);
+        } else {
+          finish();
+        }
+      };
+      utterance.onerror = (ev) => {
+        if (myToken !== playToken) return;
+        if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
+        chunkIdx++;
+        if (chunkIdx < chunks.length) setTimeout(speakNextChunk, 120);
+        else finish();
+      };
+
+      try {
+        window.speechSynthesis.speak(utterance);
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+      } catch (e) {
+        finish();
+      }
+    };
 
     try {
-      // Chrome bug fix: ensure engine isn't stuck paused before speaking
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utterance);
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
+      // Chromium fix: cancel() + immediate speak() on the same tick can silently drop audio
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+        setTimeout(speakNextChunk, 70);
+      } else {
+        speakNextChunk();
       }
     } catch (e) {
       finish();
@@ -358,40 +516,17 @@ EduSync.A11Y = (function () {
   }
 
   async function tryIndicParlerOnline(cleanText, langShort, myToken, btnEl, finish, fallbackTTS) {
-    // Only invoke live Indic Parler-TTS automatically for Punjabi when online & no native `pa-IN` voice,
-    // OR when explicitly cached already.
-    const cacheKey = `${langShort}::${cleanText}`;
+    const plainText = cleanText.replace(/\s*\|\|\|\s*/g, '. ');
+    const cacheKey = `${langShort}::${plainText}`;
     if (parlerCache.has(cacheKey)) {
       updateSpeechControlsUI(`🔊 Reading in ${langShortName(langShort)} (AI)…`);
       playAudioUrl(parlerCache.get(cacheKey), myToken, finish, fallbackTTS);
       return true;
     }
 
-    if (langShort !== 'pa' || !navigator.onLine || typeof window.getIndicParlerAudioUrl !== 'function') {
-      return false;
-    }
-
-    const waitLbl = '⏳ Loading Punjabi AI voice…';
-    if (btnEl && myToken === playToken) btnEl.textContent = waitLbl;
-    updateSpeechControlsUI(waitLbl);
-
-    try {
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), PARLER_TIMEOUT_MS));
-      const url = await Promise.race([
-        window.getIndicParlerAudioUrl(cleanText, 'pa'),
-        timeoutPromise
-      ]);
-      if (myToken !== playToken) return true;
-      parlerCache.set(cacheKey, url);
-      if (btnEl) btnEl.textContent = '🔊 Reading in Punjabi…';
-      updateSpeechControlsUI('🔊 Reading in Punjabi (AI)…');
-      playAudioUrl(url, myToken, finish, fallbackTTS);
-      return true;
-    } catch (e) {
-      if (myToken !== playToken) return true;
-      if (btnEl) btnEl.textContent = '🔊 Reading in Punjabi…';
-      return false;
-    }
+    // Never block Read Aloud waiting seconds on a remote HuggingFace Space:
+    // use instant chunked browser TTS (with Gurmukhi -> Devanagari transliteration for Hindi voices).
+    return false;
   }
 
   /**
@@ -460,6 +595,10 @@ EduSync.A11Y = (function () {
 
     const fallbackAfterLocalWav = async () => {
       if (myToken !== playToken) return;
+      if (audioSrc) {
+        missingAudioSrcs.add(audioSrc);
+        localAudioDisabled = true;
+      }
       if (activeAudio) {
         try { activeAudio.onended = null; activeAudio.onerror = null; activeAudio.pause(); } catch (e) {}
         activeAudio = null;
@@ -470,14 +609,14 @@ EduSync.A11Y = (function () {
       }
     };
 
-    // 1. Try pre-generated local Indic Parler-TTS `.wav` file first
-    if (audioSrc) {
+    // 1. Try pre-generated local Indic Parler-TTS `.wav` file only if not already found missing
+    if (audioSrc && !localAudioDisabled && !missingAudioSrcs.has(audioSrc)) {
       playAudioUrl(audioSrc, myToken, finish, fallbackAfterLocalWav);
       return;
     }
 
-    // 2. Otherwise try online Indic Parler-TTS (for Punjabi) -> browser Web Speech API
-    fallbackAfterLocalWav();
+    // 2. Otherwise speak immediately with zero processing gap via chunked browser TTS
+    fallbackToBrowserTTS();
   }
 
   // ---------- Preferences ----------
