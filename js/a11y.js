@@ -420,7 +420,7 @@ EduSync.A11Y = (function () {
 
     if (picked.fallback && picked.note && !fallbackNotifiedFor[langCode]) {
       fallbackNotifiedFor[langCode] = true;
-      EduSync.APP.toast(picked.note, 'info');
+      console.info('[A11Y]', picked.note);
     }
 
     // Split into chunks so Chrome/Edge/Android never hit the 15-second SpeechSynthesis cutoff
