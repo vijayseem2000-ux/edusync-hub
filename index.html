@@ -98,7 +98,7 @@
          APP HEADER
          ====================================================================== -->
     <header class="app-header no-print">
-      <div class="brand-row">
+      <div class="brand-row" onclick="EduSync.APP.goHome()" style="cursor:pointer;" title="Go to Home Page" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();EduSync.APP.goHome();}">
         <img src="./assets/icon.svg" alt="EduSync Hub" class="brand-logo">
         <div>
           <h1 class="brand-title">
@@ -114,6 +114,9 @@
           <span class="net-dot"></span>
           <span id="netStatusText">Online Mode</span>
         </div>
+        <button type="button" id="headerHomeBtn" class="btn btn-outline btn-sm hidden no-print" onclick="EduSync.APP.goHome()" title="Back to Home Page" aria-label="Back to Home Page">
+          🏠 Home
+        </button>
         <button type="button" id="headerAuthBtn" class="btn btn-dark btn-sm hidden" onclick="EduSync.AUTH.requestTeacherAction('dashboard')">
           🔒 Teacher Dashboard
         </button>
